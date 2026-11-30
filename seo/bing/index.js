@@ -187,7 +187,7 @@ async function checkHealth() {
   }
 
   try {
-    const result = await apiRequest('GetSites');
+    const result = await apiRequest('GetLinkCounts');
     return { api: !result.error, message: result.error ? result.message : 'OK' };
   } catch (e) {
     return { api: false, message: e.message };
