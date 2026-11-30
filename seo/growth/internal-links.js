@@ -63,8 +63,8 @@ function extractLinks(html) {
  */
 function fileToPath(filePath) {
   const rel = path.relative(PUBLIC_DIR, filePath).replace(/\\/g, '/');
-  let urlPath = '/' + rel.replace(/\.html$/, '').replace(/\/index$/, '');
-  if (urlPath === '/') return '/';
+  let urlPath = '/' + rel.replace(/\.html$/, '').replace(/(^|\/)index$/, '$1');
+  urlPath = urlPath.replace(/\/$/, '') || '/';
   return urlPath;
 }
 
