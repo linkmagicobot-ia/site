@@ -87,7 +87,7 @@ router.post('/missions/:id/status', (req, res) => {
   try {
     const { status } = req.body || {};
     // Validação estrita do status
-    const allowedStatuses = ['Concluída', 'Pendente', 'Em andamento', 'Cancelada'];
+    const allowedStatuses = ['Concluída', 'Pendente', 'Em andamento', 'Ignorada'];
     if (!status || typeof status !== 'string') {
       return res.status(400).json({ error: true, message: 'Campo status obrigatório (string)' });
     }
