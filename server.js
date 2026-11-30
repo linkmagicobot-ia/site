@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
 const path = require('path');
+const { requireAdminPage, requireAdminAPI } = require('./middleware/admin-auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,6 +38,9 @@ app.use(compression());
 
 // ===== BODY PARSER (V2.3 — necessário para POST /api/seo/gos/missions/:id/status) =====
 app.use(express.json({ limit: '1kb' }));
+
+// ===== PROTEÇÃO ADMIN (antes do static para bloquear bypass via .html) =====
+app.use('/admin', requireAdminPage);
 
 // ===== CACHE ESTÁTICO =====
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -166,17 +170,21 @@ app.get('/blog/:slug', (req, res, next) => {
     });
 });
 
-// ===== SEO ADMIN (novas rotas — não impactam nenhuma rota existente) =====
+// ===== SEO ADMIN (protegido por SITE_ADMIN_KEY) =====
 app.get('/admin/seo', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'admin', 'seo.html'));
 });
 
+app.get('/admin/growth', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'admin', 'growth.html'));
+});
+
 // IndexNow key verification (servido automaticamente pelo static se existir em public/)
 
-// ===== SEO API ROUTES (SEOProvider v1) =====
-app.use('/api/seo', require('./routes/seo'));
-app.use('/api/seo/growth', require('./routes/seo-growth'));
-app.use('/api/seo/gos', require('./routes/gos'));
+// ===== SEO API ROUTES (SEOProvider v1) — protegidas por admin auth =====
+app.use('/api/seo', requireAdminAPI, require('./routes/seo'));
+app.use('/api/seo/growth', requireAdminAPI, require('./routes/seo-growth'));
+app.use('/api/seo/gos', requireAdminAPI, require('./routes/gos'));
 
 // ===== FALLBACK 404 =====
 app.use((req, res) => {

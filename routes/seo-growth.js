@@ -204,11 +204,21 @@ router.get('/missions', async (req, res) => {
 router.post('/missions/:id/status', (req, res) => {
   try {
     const { status } = req.body || {};
-    if (!status) return res.json({ error: true, message: 'Campo status é obrigatório' });
-    const result = missions.updateMission(req.params.id, status);
+    const allowedStatuses = ['Concluída', 'Pendente', 'Em andamento', 'Cancelada'];
+    if (!status || typeof status !== 'string') {
+      return res.status(400).json({ error: true, message: 'Campo status é obrigatório (string)' });
+    }
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ error: true, message: `Status inválido. Permitidos: ${allowedStatuses.join(', ')}` });
+    }
+    const missionId = req.params.id;
+    if (!missionId || typeof missionId !== 'string' || missionId.length > 100 || !/^[\w-]+$/.test(missionId)) {
+      return res.status(400).json({ error: true, message: 'ID de missão inválido' });
+    }
+    const result = missions.updateMission(missionId, status);
     res.json(result);
   } catch (e) {
-    res.json({ error: true, message: e.message });
+    res.status(500).json({ error: true, message: 'Erro interno' });
   }
 });
 

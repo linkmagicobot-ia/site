@@ -86,10 +86,22 @@ router.get('/missions', safe(async () => {
 router.post('/missions/:id/status', (req, res) => {
   try {
     const { status } = req.body || {};
-    if (!status) return res.json({ error: true, message: 'Campo status obrigatório' });
+    // Validação estrita do status
+    const allowedStatuses = ['Concluída', 'Pendente', 'Em andamento', 'Cancelada'];
+    if (!status || typeof status !== 'string') {
+      return res.status(400).json({ error: true, message: 'Campo status obrigatório (string)' });
+    }
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ error: true, message: `Status inválido. Permitidos: ${allowedStatuses.join(', ')}` });
+    }
+    // Validação do ID da missão
+    const missionId = req.params.id;
+    if (!missionId || typeof missionId !== 'string' || missionId.length > 100 || !/^[\w-]+$/.test(missionId)) {
+      return res.status(400).json({ error: true, message: 'ID de missão inválido' });
+    }
     telemetry.track('mission_complete');
-    res.json(missions.updateMission(req.params.id, status));
-  } catch (e) { res.json({ error: true, message: e.message }); }
+    res.json(missions.updateMission(missionId, status));
+  } catch (e) { res.status(500).json({ error: true, message: 'Erro interno' }); }
 });
 
 // Achievements
@@ -107,10 +119,16 @@ router.get('/health-evolution', safe(() => snapshots.getHealthEvolution()));
 router.post('/health-score', (req, res) => {
   try {
     const { score } = req.body || {};
-    if (score === undefined) return res.json({ error: true, message: 'Campo score obrigatório' });
-    snapshots.recordHealthScore(parseInt(score));
+    if (score === undefined || score === null) {
+      return res.status(400).json({ error: true, message: 'Campo score obrigatório' });
+    }
+    const parsed = parseInt(score, 10);
+    if (isNaN(parsed) || parsed < 0 || parsed > 100) {
+      return res.status(400).json({ error: true, message: 'Score deve ser número entre 0 e 100' });
+    }
+    snapshots.recordHealthScore(parsed);
     res.json({ success: true });
-  } catch (e) { res.json({ error: true, message: e.message }); }
+  } catch (e) { res.status(500).json({ error: true, message: 'Erro interno' }); }
 });
 
 // Telemetry

@@ -232,7 +232,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         </div>
         <div class="stat-card stat-card--green">
           <div class="stat-card__label"><i class="fas fa-sitemap"></i> No Sitemap</div>
-          <div class="stat-card__value" id="stat-sitemap">81</div>
+          <div class="stat-card__value" id="stat-sitemap">79</div>
           <div class="stat-card__detail">URLs indexáveis</div>
         </div>
         <div class="stat-card stat-card--cyan">
@@ -370,7 +370,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         <button class="btn btn--primary btn--sm" onclick="runCommand('seo:index-report')"><i class="fas fa-sync"></i> Atualizar</button>
       </div>
       <div class="stats-grid">
-        <div class="stat-card stat-card--green"><div class="stat-card__label">URLs no Sitemap</div><div class="stat-card__value">81</div></div>
+        <div class="stat-card stat-card--green"><div class="stat-card__label">URLs no Sitemap</div><div class="stat-card__value">79</div></div>
         <div class="stat-card stat-card--purple"><div class="stat-card__label">Páginas HTML</div><div class="stat-card__value">82</div></div>
         <div class="stat-card stat-card--cyan"><div class="stat-card__label">Fora do Sitemap</div><div class="stat-card__value">2</div><div class="stat-card__detail">404.html, BEMVINDO.html</div></div>
         <div class="stat-card stat-card--orange"><div class="stat-card__label">Canonical OK</div><div class="stat-card__value">100%</div></div>
@@ -379,15 +379,15 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         <div class="panel__header"><div class="panel__title"><i class="fas fa-list-check"></i> Checklist de Cobertura</div></div>
         <ul class="check-list">
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> robots.txt presente e válido</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml presente com 81 URLs</li>
+          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml presente com 79 URLs</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Canonical em todas as páginas</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> H1 único em todas as páginas</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> BreadcrumbList Schema em todos os clusters</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> 0 links internos quebrados (470 verificados)</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> 0 páginas órfãs nos clusters</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Google Search Console — 48 indexadas, 33 pendentes</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Bing Webmaster Tools — sitemap submetido (81 URLs)</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> IndexNow — ativo, 81 URLs enviadas em 24/09/2026</li>
+          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Bing Webmaster Tools — sitemap submetido (79 URLs)</li>
+          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> IndexNow — ativo, 79 URLs enviadas (verificação real necessária)</li>
         </ul>
       </div>
     </div>
@@ -478,7 +478,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Compression (gzip) ativo</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Cache headers configurados (7d)</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> robots.txt acessível</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml acessível (81 URLs)</li>
+          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml acessível (79 URLs)</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Health check respondendo</li>
         </ul>
       </div>
@@ -750,16 +750,27 @@ const SEO_RETRIES = 3;
 const SEO_RETRY_DELAY = 1000;
 let currentPeriod = '30d';
 
+// Extrair admin key da URL para autenticação das APIs
+const _adminKey = new URLSearchParams(window.location.search).get('key') || '';
+if (_adminKey) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+}
+
 /**
- * Fetch com AbortController, timeout e retry exponencial
+ * Fetch com AbortController, timeout, retry exponencial e admin auth
  */
 async function seoFetch(endpoint, retryCount = 0) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), SEO_TIMEOUT);
 
   try {
-    const res = await fetch(endpoint, { signal: controller.signal });
+    const opts = { signal: controller.signal };
+    if (_adminKey) opts.headers = { 'x-admin-key': _adminKey };
+    const res = await fetch(endpoint, opts);
     clearTimeout(timeoutId);
+    if (res.status === 401 || res.status === 403) {
+      return { error: true, message: 'Acesso negado — chave admin inválida' };
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } catch (e) {
@@ -1193,58 +1204,103 @@ function renderStatusBadge(status) {
   return `<span class="badge ${badgeClass}">${s.icon} ${s.text}</span>`;
 }
 
-// SEO Health — calcula score apenas no frontend
+// SEO Health — verificações reais (sem checks hardcoded)
 async function loadSEOHealth() {
   const checks = [];
   let totalWeight = 0;
   let totalScore = 0;
 
+  // ── 1. Google conectado (verificação real via health endpoint) ──
   try {
     const healthData = await seoFetch('/api/seo/health');
-    // Google
     if (healthData && healthData.google) {
       const gOk = healthData.google.jwt && healthData.google.token;
-      checks.push({ name: 'Google conectado', ok: gOk, weight: 15 });
-    } else { checks.push({ name: 'Google conectado', ok: false, weight: 15 }); }
+      checks.push({ name: 'Google conectado', ok: gOk, weight: 15, status: gOk ? 'APROVADO' : 'REPROVADO' });
+    } else { checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'REPROVADO' }); }
 
-    // Bing
+    // ── 2. Bing conectado ──
     if (healthData && healthData.bing) {
       const bOk = healthData.bing.api === true;
-      checks.push({ name: 'Bing conectado', ok: bOk, weight: 10 });
-    } else { checks.push({ name: 'Bing conectado', ok: false, weight: 10 }); }
+      checks.push({ name: 'Bing conectado', ok: bOk, weight: 10, status: bOk ? 'APROVADO' : 'REPROVADO' });
+    } else { checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'REPROVADO' }); }
   } catch(e) {
-    checks.push({ name: 'Google conectado', ok: false, weight: 15 });
-    checks.push({ name: 'Bing conectado', ok: false, weight: 10 });
+    checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
+    checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
   }
 
-  // IndexNow (key b25ddb77a52aabaf333a814691be727f — ativa desde 23/09/2026)
-  checks.push({ name: 'IndexNow configurado', ok: true, weight: 5 });
+  // ── 3. IndexNow (verificar se arquivo de chave existe via fetch) ──
+  try {
+    const inRes = await fetch('/b25ddb77a52aabaf333a814691be727f.txt', { method: 'HEAD' });
+    const inOk = inRes.ok;
+    checks.push({ name: 'IndexNow configurado', ok: inOk, weight: 5, status: inOk ? 'APROVADO' : 'REPROVADO' });
+  } catch(e) {
+    checks.push({ name: 'IndexNow configurado', ok: false, weight: 5, status: 'DESCONHECIDO', unknown: true });
+  }
 
-  // Sitemap
-  checks.push({ name: 'Sitemap válido', ok: true, weight: 15 });
-  // Robots
-  checks.push({ name: 'Robots válido', ok: true, weight: 10 });
-  // Links quebrados
-  checks.push({ name: 'Sem links quebrados', ok: true, weight: 15 });
+  // ── 4. Sitemap (verificar existência e XML válido) ──
+  try {
+    const smRes = await fetch('/sitemap.xml');
+    if (smRes.ok) {
+      const smText = await smRes.text();
+      const smValid = smText.includes('<urlset') && smText.includes('</urlset>');
+      const urlCount = (smText.match(/<loc>/g) || []).length;
+      checks.push({ name: `Sitemap válido (${urlCount} URLs)`, ok: smValid, weight: 15, status: smValid ? 'APROVADO' : 'REPROVADO' });
+    } else {
+      checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'REPROVADO' });
+    }
+  } catch(e) {
+    checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
+  }
 
-  // Páginas órfãs (check growth endpoint if loaded)
+  // ── 5. Robots.txt (verificar existência e conteúdo) ──
+  try {
+    const rtRes = await fetch('/robots.txt');
+    if (rtRes.ok) {
+      const rtText = await rtRes.text();
+      const rtValid = rtText.includes('User-agent') && rtText.includes('Sitemap:');
+      checks.push({ name: 'Robots.txt válido', ok: rtValid, weight: 10, status: rtValid ? 'APROVADO' : 'REPROVADO' });
+    } else {
+      checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'REPROVADO' });
+    }
+  } catch(e) {
+    checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+  }
+
+  // ── 6. Links quebrados (estado real: sem crawler, marcar como PENDENTE) ──
+  checks.push({ name: 'Links quebrados', ok: false, weight: 15, status: 'PENDENTE', unknown: true });
+
+  // ── 7. Páginas órfãs ──
   try {
     const ilData = await seoFetch('/api/seo/growth/internal-links');
     const orphans = (ilData && ilData.orphanPages) ? ilData.orphanPages.length : 0;
-    checks.push({ name: 'Sem páginas órfãs', ok: orphans === 0, weight: 10 });
+    checks.push({ name: 'Sem páginas órfãs', ok: orphans === 0, weight: 10, status: orphans === 0 ? 'APROVADO' : `REPROVADO (${orphans})` });
   } catch(e) {
-    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, unknown: true });
+    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
   }
 
-  // Schema
-  checks.push({ name: 'Schema detectado', ok: true, weight: 10 });
-  // Core Web Vitals
-  checks.push({ name: 'Core Web Vitals', ok: false, weight: 10, unknown: true });
+  // ── 8. Schema/Dados estruturados (verificar na homepage) ──
+  try {
+    const schRes = await fetch('/');
+    if (schRes.ok) {
+      const schText = await schRes.text();
+      const hasSchema = schText.includes('application/ld+json');
+      checks.push({ name: 'Schema detectado', ok: hasSchema, weight: 10, status: hasSchema ? 'APROVADO' : 'REPROVADO' });
+    } else {
+      checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
+    }
+  } catch(e) {
+    checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
+  }
 
-  // Calculate score
+  // ── 9. Core Web Vitals (requer PageSpeed Insights — estado real) ──
+  checks.push({ name: 'Core Web Vitals', ok: false, weight: 10, status: 'PENDENTE', unknown: true });
+
+  // Calculate score (apenas checks APROVADOS e REPROVADOS contam)
   checks.forEach(c => {
-    totalWeight += c.weight;
-    if (c.ok) totalScore += c.weight;
+    if (!c.unknown) {
+      totalWeight += c.weight;
+      if (c.ok) totalScore += c.weight;
+    }
   });
 
   const pct = totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
@@ -1264,9 +1320,10 @@ async function loadSEOHealth() {
     let html = '';
     checks.forEach(c => {
       const color = c.unknown ? 'var(--muted)' : c.ok ? 'var(--green)' : 'var(--red)';
-      const icon = c.unknown ? '—' : c.ok ? '✓' : '✕';
+      const icon = c.unknown ? '⏳' : c.ok ? '✓' : '✕';
+      const statusLabel = c.status ? ` <span style="font-size:.65rem;opacity:.7">(${c.status})</span>` : '';
       html += `<div style="font-size:.75rem;padding:4px 8px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;gap:6px">
-        <span style="color:${color};font-weight:700;font-size:.8rem">${icon}</span> ${c.name}
+        <span style="color:${color};font-weight:700;font-size:.8rem">${icon}</span> ${c.name}${statusLabel}
       </div>`;
     });
     checksEl.innerHTML = html;
@@ -1299,7 +1356,7 @@ async function loadIntegrationSummary() {
     const inBadge = document.getElementById('indexnow-sync-badge');
     const inStatus = document.getElementById('indexnow-sync-status');
     if (inBadge) { inBadge.className = 'badge badge--live'; inBadge.textContent = 'Ativo'; }
-    if (inStatus) inStatus.textContent = '81 URLs enviadas em 24/09/2026';
+    if (inStatus) inStatus.textContent = '79 URLs no sitemap';
 
     // Integration cards status
     const intGEl = document.getElementById('int-google-status');

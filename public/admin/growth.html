@@ -234,7 +234,9 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--t);background:var(--bg
 
 <script>
 const G = '/api/seo/gos';
-async function gf(p){try{const r=await fetch(G+p);return await r.json();}catch(e){return{error:true,message:e.message};}}
+const _adminKey = new URLSearchParams(window.location.search).get('key') || '';
+if (_adminKey) { window.history.replaceState(null, '', window.location.pathname + window.location.hash); }
+async function gf(p){try{const opts={};if(_adminKey)opts.headers={'x-admin-key':_adminKey};const r=await fetch(G+p,opts);if(r.status===401||r.status===403)return{error:true,message:'Acesso negado'};return await r.json();}catch(e){return{error:true,message:e.message};}}
 
 // Tabs
 document.querySelectorAll('.sb__link[data-tab]').forEach(l=>{l.addEventListener('click',()=>{
@@ -403,18 +405,23 @@ async function completeMission(missionId, btnEl) {
   try {
     if (!confirm('Marcar esta missão como Concluída?')) return;
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...'; }
-    // Save to localStorage FIRST (source of truth)
-    saveMissionDone(missionId);
-    // POST to server (best-effort, for stats)
+    // POST to server FIRST (source of truth)
+    let serverOk = false;
     try {
-      await fetch(G + '/missions/' + encodeURIComponent(missionId) + '/status', {
+      const postHeaders = { 'Content-Type': 'application/json' };
+      if (_adminKey) postHeaders['x-admin-key'] = _adminKey;
+      const r = await fetch(G + '/missions/' + encodeURIComponent(missionId) + '/status', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: postHeaders,
         body: JSON.stringify({ status: 'Concluída' })
       });
-    } catch(e) { console.warn('[GOS] Server POST failed (localStorage saved):', e.message); }
+      if (r.ok) { serverOk = true; } else { console.warn('[GOS] Server POST returned:', r.status); }
+    } catch(e) { console.warn('[GOS] Server POST failed:', e.message); }
+    // Save to localStorage as cache/fallback
+    saveMissionDone(missionId);
+    if (!serverOk) { console.warn('[GOS] Mission saved to localStorage only (server unavailable)'); }
     // Success — update UI
-    console.log('[GOS] Mission completed:', missionId);
+    console.log('[GOS] Mission completed:', missionId, serverOk ? '(server+local)' : '(local only)');
     if (btnEl) {
       btnEl.className = 'btn-complete btn-complete--done';
       btnEl.innerHTML = '<i class="fas fa-check-double"></i> Feito';
@@ -442,25 +449,20 @@ lt('executive');
 // ============================================================
 
 // Growth Score + SEO Health (header cards)
+// V3.0 — Score puro do backend. Sem inflação via localStorage.
 async function loadScores() {
   try {
     const gs = await gf('/growth-score');
     const el = document.getElementById('growth-score-val');
-    // Adjust score: server doesn't know about localStorage completions
-    // Missions weight = 20% of total. Each completed mission adds (20/totalMissions)%
-    const completed = Object.keys(getCompletedMissions()).filter(k => k.startsWith('gos_m_')).length;
-    const missionBonus = completed > 0 ? Math.round((completed / Math.max(completed, 5)) * 20) : 0;
-    const adjustedScore = Math.min(100, (gs.score || 0) + missionBonus);
-    if (el) el.textContent = adjustedScore + '%';
+    const serverScore = gs.score || 0;
+    if (el) el.textContent = serverScore + '%';
     const proj = document.getElementById('growth-score-proj');
-    const remaining = 5 - completed;
-    if (proj) {
-      if (remaining <= 0) {
-        proj.textContent = '✅ Todas as missões concluídas!';
+    if (proj && gs.projection) {
+      if (serverScore >= 100) {
+        proj.textContent = '✅ Score máximo atingido!';
         proj.style.color = 'var(--gl)';
       } else {
-        const projected = Math.min(100, adjustedScore + Math.round(remaining * 2.5));
-        proj.textContent = '→ ' + projected + '% após ' + remaining + ' missões';
+        proj.textContent = '→ ' + gs.projection.projected + '% após ' + gs.projection.missionsNeeded + ' missões';
       }
     }
 
