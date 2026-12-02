@@ -135,7 +135,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--t);background:var(--bg
   <button class="sb__link" data-tab="achievements"><i class="fas fa-trophy"></i> Conquistas</button>
   <button class="sb__link" data-tab="learning"><i class="fas fa-graduation-cap"></i> Aprendizado</button>
   <div style="margin-top:auto;padding:16px">
-    <a href="/admin/seo.html" class="btn" style="width:100%;justify-content:center"><i class="fas fa-arrow-left"></i> Dashboard SEO</a>
+    <a href="/admin/seo" class="btn" style="width:100%;justify-content:center"><i class="fas fa-arrow-left"></i> Dashboard SEO</a>
   </div>
 </nav>
 
@@ -236,7 +236,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--t);background:var(--bg
 const G = '/api/seo/gos';
 const _adminKey = new URLSearchParams(window.location.search).get('key') || '';
 if (_adminKey) { window.history.replaceState(null, '', window.location.pathname + window.location.hash); }
-async function gf(p){try{const opts={};if(_adminKey)opts.headers={'x-admin-key':_adminKey};const r=await fetch(G+p,opts);if(r.status===401||r.status===403)return{error:true,message:'Acesso negado'};return await r.json();}catch(e){return{error:true,message:e.message};}}
+async function gf(p){try{const opts={credentials:'same-origin'};if(_adminKey)opts.headers={'x-admin-key':_adminKey};const r=await fetch(G+p,opts);if(r.status===401||r.status===403)return{error:true,message:'Acesso negado'};return await r.json();}catch(e){return{error:true,message:e.message};}}
 
 // Tabs
 document.querySelectorAll('.sb__link[data-tab]').forEach(l=>{l.addEventListener('click',()=>{
@@ -412,6 +412,7 @@ async function completeMission(missionId, btnEl) {
       if (_adminKey) postHeaders['x-admin-key'] = _adminKey;
       const r = await fetch(G + '/missions/' + encodeURIComponent(missionId) + '/status', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: postHeaders,
         body: JSON.stringify({ status: 'Concluída' })
       });

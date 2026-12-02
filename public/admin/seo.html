@@ -157,7 +157,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
     
     <div class="sidebar__section">Growth Intelligence</div>
     <a href="#" class="sidebar__link" data-section="growth"><i class="fas fa-rocket"></i> Growth</a>
-    <a href="/admin/growth.html" class="sidebar__link" style="font-size:.8rem"><i class="fas fa-external-link-alt"></i> Painel Executivo</a>
+    <a href="/admin/growth" class="sidebar__link" style="font-size:.8rem"><i class="fas fa-external-link-alt"></i> Painel Executivo</a>
 
     <div class="sidebar__section">Integrações</div>
     <a href="#" class="sidebar__link" data-section="integrations"><i class="fas fa-plug"></i> Integrações</a>
@@ -764,7 +764,7 @@ async function seoFetch(endpoint, retryCount = 0) {
   const timeoutId = setTimeout(() => controller.abort(), SEO_TIMEOUT);
 
   try {
-    const opts = { signal: controller.signal };
+    const opts = { signal: controller.signal, credentials: 'same-origin' };
     if (_adminKey) opts.headers = { 'x-admin-key': _adminKey };
     const res = await fetch(endpoint, opts);
     clearTimeout(timeoutId);

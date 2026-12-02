@@ -7,6 +7,9 @@ const { requireAdminPage, requireAdminAPI } = require('./middleware/admin-auth')
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Confiar no proxy reverso (Render) para req.secure e req.ip corretos
+app.set('trust proxy', 1);
+
 // ===== SEGURANÇA =====
 app.use(helmet({
     contentSecurityPolicy: {
@@ -47,7 +50,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
     maxAge: '7d',
     etag: true,
     lastModified: true,
-    redirect: false
+    redirect: false,
+    setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}admin${path.sep}`) || filePath.includes('/admin/')) {
+            res.setHeader('Cache-Control', 'private, no-store');
+        }
+    }
 }));
 
 // ===== ROTAS =====
@@ -172,11 +180,11 @@ app.get('/blog/:slug', (req, res, next) => {
 
 // ===== SEO ADMIN (protegido por SITE_ADMIN_KEY) =====
 app.get('/admin/seo', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin', 'seo.html'));
+    res.sendFile(path.join(__dirname, 'public', 'admin', 'seo.html'), { cacheControl: false });
 });
 
 app.get('/admin/growth', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin', 'growth.html'));
+    res.sendFile(path.join(__dirname, 'public', 'admin', 'growth.html'), { cacheControl: false });
 });
 
 // IndexNow key verification (servido automaticamente pelo static se existir em public/)
@@ -196,12 +204,16 @@ app.use((req, res) => {
 });
 
 // ===== START =====
-app.listen(PORT, () => {
-    console.log(`
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`
 ╔══════════════════════════════════════════╗
 ║  ⚡ LinkMágico Site — Online            ║
 ║  📍 http://localhost:${PORT}               ║
 ║  🔒 Helmet + HSTS + Compression         ║
 ╚══════════════════════════════════════════╝
     `);
-});
+    });
+}
+
+module.exports = app;
