@@ -185,13 +185,20 @@ async function generateIntelligence() {
         trends.analyze()
       ]);
 
+      if (!recAll || recAll.error || typeof recAll.averageScore !== 'number' || !Number.isFinite(recAll.averageScore)) {
+        throw new Error((recAll && recAll.message) ? recAll.message : 'Falha na análise de recomendações on-page');
+      }
+      if (!il || il.error) {
+        throw new Error((il && il.message) ? il.message : 'Falha na análise de linkagem interna');
+      }
+
       const nearPage1 = (qw.opportunities || []).filter(o => o.position <= 12).length;
       const lostPositions = (tr.trends && tr.trends.position && tr.trends.position.status === 'declining') ? true : false;
       const totalOpps = (qw.opportunities || []).length;
       const backlinksRecommended = (bl.actions || []).length;
       const incompleteClusters = (il.disconnectedClusters || []).length;
       const contentSuggestions = (recAll.pages || []).filter(p => p.scores && p.scores.content < 60).length;
-      const orphanPages = (il.orphanPages || []).length;
+      const orphanPages = Array.isArray(il.orphanPages) ? il.orphanPages.length : 0;
 
       const summary = {
         totalOpportunities: totalOpps,
@@ -201,8 +208,9 @@ async function generateIntelligence() {
         incompleteClusters,
         contentSuggestions,
         orphanPages,
-        averageScore: recAll.averageScore || 0,
-        totalPagesAnalyzed: recAll.total || 0,
+        utilityOrphanPages: Array.isArray(il.utilityOrphans) ? il.utilityOrphans.length : 0,
+        averageScore: recAll.averageScore,
+        totalPagesAnalyzed: typeof recAll.total === 'number' ? recAll.total : (recAll.pages || []).length,
         trends: tr.trends || {},
         insights: tr.insights || [],
         generatedAt: new Date().toISOString()
@@ -213,7 +221,7 @@ async function generateIntelligence() {
     });
   } catch (e) {
     console.error(`[SEO-GROWTH-V5] Intelligence Error → ${e.message}`);
-    return { totalOpportunities: 0, error: true, message: e.message };
+    return { totalOpportunities: 0, error: true, averageScore: null, totalPagesAnalyzed: null, message: e.message };
   }
 }
 

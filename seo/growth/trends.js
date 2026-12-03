@@ -59,89 +59,224 @@ function getPositionTrend(current, previous) {
   };
 }
 
+function isFiniteMetric(val) {
+  return typeof val === 'number' && Number.isFinite(val);
+}
+
+function parsePeriodSummary(summary) {
+  if (!summary || summary.error) {
+    const msg = (summary && summary.message) ? summary.message : 'Dados do Google Search Console indisponíveis';
+    const isNotConfigured = /não configurad/i.test(msg);
+    return {
+      available: false,
+      status: isNotConfigured ? 'not_configured' : 'integration_failure',
+      message: msg,
+      impressions: null,
+      clicks: null,
+      ctr: null,
+      position: null
+    };
+  }
+  const hasValidMetrics =
+    isFiniteMetric(summary.impressions) &&
+    isFiniteMetric(summary.clicks) &&
+    isFiniteMetric(summary.ctr) &&
+    isFiniteMetric(summary.position);
+
+  if (!hasValidMetrics) {
+    return {
+      available: false,
+      status: 'integration_failure',
+      message: 'Métricas incompletas ou inválidas retornadas pelo Search Console',
+      impressions: null,
+      clicks: null,
+      ctr: null,
+      position: null
+    };
+  }
+
+  return {
+    available: true,
+    status: 'ok',
+    impressions: summary.impressions,
+    clicks: summary.clicks,
+    ctr: summary.ctr,
+    position: summary.position
+  };
+}
+
+function unavailableTrend(message = 'Dados indisponíveis') {
+  return { direction: '—', change: 'Indisponível', status: 'unavailable', message };
+}
+
+function buildUnavailableTrends(message = 'Dados indisponíveis') {
+  return {
+    impressions: unavailableTrend(message),
+    clicks: unavailableTrend(message),
+    ctr: unavailableTrend(message),
+    position: unavailableTrend(message)
+  };
+}
+
 /**
  * Gera análise de tendências comparando 7d vs 30d vs 90d
  */
 async function analyze() {
   const cacheKey = 'growth_trends';
 
+  const cached = cache.get(cacheKey);
+  if (cached !== null) return cached;
+
   try {
-    return await cache.getOrFetch(cacheKey, CACHE_TTL, async () => {
-      console.log('[SEO-GROWTH] Trends → comparando períodos...');
+    console.log('[SEO-GROWTH] Trends → comparando períodos...');
 
-      const [s7, s30, s90] = await Promise.all([
-        google.getSummary('7d'),
-        google.getSummary('30d'),
-        google.getSummary('90d')
-      ]);
+    const [s7, s30, s90] = await Promise.all([
+      google.getSummary('7d'),
+      google.getSummary('30d'),
+      google.getSummary('90d')
+    ]);
 
-      const periods = {
-        '7d': { impressions: s7.impressions || 0, clicks: s7.clicks || 0, ctr: s7.ctr || 0, position: s7.position || 0 },
-        '30d': { impressions: s30.impressions || 0, clicks: s30.clicks || 0, ctr: s30.ctr || 0, position: s30.position || 0 },
-        '90d': { impressions: s90.impressions || 0, clicks: s90.clicks || 0, ctr: s90.ctr || 0, position: s90.position || 0 }
+    const periods = {
+      '7d': parsePeriodSummary(s7),
+      '30d': parsePeriodSummary(s30),
+      '90d': parsePeriodSummary(s90)
+    };
+
+    const list = [periods['7d'], periods['30d'], periods['90d']];
+    const okCount = list.filter(p => p.available).length;
+    const allNotConfigured = list.every(p => p.status === 'not_configured');
+
+    if (okCount === 0) {
+      const dataStatus = allNotConfigured ? 'not_configured' : 'integration_failure';
+      const errMsg = allNotConfigured
+        ? 'Google Search Console não configurado — tendências indisponíveis'
+        : (periods['7d'].message || periods['30d'].message || periods['90d'].message || 'Falha ao consultar Google Search Console');
+      const result = {
+        periods,
+        trends: buildUnavailableTrends(errMsg),
+        insights: [{ type: 'warning', message: errMsg }],
+        dataStatus,
+        partial: false,
+        error: true,
+        message: errMsg,
+        analyzedAt: new Date().toISOString()
       };
+      if (dataStatus === 'not_configured') {
+        cache.set(cacheKey, result, CACHE_TTL);
+      }
+      return result;
+    }
 
-      // Tendências: comparar 7d recente vs proporção equivalente do 30d
-      // Se 30d = 24 impressões, então média por 7d seria ~5.6
-      const avg7dFrom30d = {
-        impressions: periods['30d'].impressions > 0 ? parseFloat((periods['30d'].impressions / 4.3).toFixed(1)) : 0,
-        clicks: periods['30d'].clicks > 0 ? parseFloat((periods['30d'].clicks / 4.3).toFixed(1)) : 0,
-        ctr: periods['30d'].ctr,
-        position: periods['30d'].position
-      };
+    if (okCount < 3) {
+      const canCompare = periods['7d'].available && periods['30d'].available;
+      let trends;
+      if (canCompare) {
+        const avg7dFrom30d = {
+          impressions: periods['30d'].impressions > 0 ? parseFloat((periods['30d'].impressions / 4.3).toFixed(1)) : 0,
+          clicks: periods['30d'].clicks > 0 ? parseFloat((periods['30d'].clicks / 4.3).toFixed(1)) : 0,
+          ctr: periods['30d'].ctr,
+          position: periods['30d'].position
+        };
+        trends = {
+          impressions: getTrend(periods['7d'].impressions, avg7dFrom30d.impressions),
+          clicks: getTrend(periods['7d'].clicks, avg7dFrom30d.clicks),
+          ctr: getTrend(periods['7d'].ctr, avg7dFrom30d.ctr),
+          position: getPositionTrend(periods['7d'].position, avg7dFrom30d.position)
+        };
+      } else {
+        trends = buildUnavailableTrends('Período insuficiente para calcular variação');
+      }
 
-      const trends = {
-        impressions: getTrend(periods['7d'].impressions, avg7dFrom30d.impressions),
-        clicks: getTrend(periods['7d'].clicks, avg7dFrom30d.clicks),
-        ctr: getTrend(periods['7d'].ctr, avg7dFrom30d.ctr),
-        position: getPositionTrend(periods['7d'].position, avg7dFrom30d.position)
-      };
+      const insights = [
+        { type: 'warning', message: 'Dados parciais do Google Search Console: nem todos os períodos puderam ser carregados.' },
+        ...(canCompare ? generateInsights(periods, trends) : [])
+      ];
 
-      // Gerar insight textual
-      const insights = generateInsights(periods, trends);
-
-      console.log(`[SEO-GROWTH] Trends → impressions ${trends.impressions.direction} clicks ${trends.clicks.direction} ctr ${trends.ctr.direction} position ${trends.position.direction}`);
-
+      console.log(`[SEO-GROWTH] Trends → dados parciais (${okCount}/3 períodos disponíveis)`);
       return {
         periods,
         trends,
         insights,
+        dataStatus: 'partial',
+        partial: true,
+        error: false,
         analyzedAt: new Date().toISOString()
       };
-    });
+    }
+
+    // Todos os 3 períodos válidos (incluindo métricas legitimamente zeradas)
+    const avg7dFrom30d = {
+      impressions: periods['30d'].impressions > 0 ? parseFloat((periods['30d'].impressions / 4.3).toFixed(1)) : 0,
+      clicks: periods['30d'].clicks > 0 ? parseFloat((periods['30d'].clicks / 4.3).toFixed(1)) : 0,
+      ctr: periods['30d'].ctr,
+      position: periods['30d'].position
+    };
+
+    const trends = {
+      impressions: getTrend(periods['7d'].impressions, avg7dFrom30d.impressions),
+      clicks: getTrend(periods['7d'].clicks, avg7dFrom30d.clicks),
+      ctr: getTrend(periods['7d'].ctr, avg7dFrom30d.ctr),
+      position: getPositionTrend(periods['7d'].position, avg7dFrom30d.position)
+    };
+
+    const insights = generateInsights(periods, trends);
+    console.log(`[SEO-GROWTH] Trends → impressions ${trends.impressions.direction} clicks ${trends.clicks.direction} ctr ${trends.ctr.direction} position ${trends.position.direction}`);
+
+    const result = {
+      periods,
+      trends,
+      insights,
+      dataStatus: 'ok',
+      partial: false,
+      error: false,
+      analyzedAt: new Date().toISOString()
+    };
+    cache.set(cacheKey, result, CACHE_TTL);
+    return result;
   } catch (e) {
     console.error(`[SEO-GROWTH] Trends Error → ${e.message}`);
-    return { periods: {}, trends: {}, insights: [], error: true, message: e.message };
+    return {
+      periods: {},
+      trends: buildUnavailableTrends(e.message),
+      insights: [{ type: 'warning', message: e.message }],
+      dataStatus: 'integration_failure',
+      partial: false,
+      error: true,
+      message: e.message
+    };
   }
 }
 
 /**
- * Gera insights em português
+ * Gera insights em português (somente a partir de períodos disponíveis)
  */
 function generateInsights(periods, trends) {
   const insights = [];
+  const p7 = periods['7d'];
+  const p30 = periods['30d'];
+  const p90 = periods['90d'];
 
-  if (trends.impressions.status === 'improving') {
+  if (trends.impressions && trends.impressions.status === 'improving') {
     insights.push({ type: 'positive', message: `Impressões crescendo (${trends.impressions.change}) — o Google está indexando mais páginas` });
   }
 
-  if (trends.position.status === 'improving') {
+  if (trends.position && trends.position.status === 'improving') {
     insights.push({ type: 'positive', message: `Posição média melhorando (${trends.position.change}) — conteúdo ganhando relevância` });
   }
 
-  if (trends.ctr.status === 'declining') {
+  if (trends.ctr && trends.ctr.status === 'declining') {
     insights.push({ type: 'warning', message: `CTR em queda (${trends.ctr.change}) — revisar titles e meta descriptions` });
   }
 
-  if (periods['7d'].impressions === 0 && periods['30d'].impressions > 0) {
+  if (p7 && p7.available && p30 && p30.available && p7.impressions === 0 && p30.impressions > 0) {
     insights.push({ type: 'warning', message: 'Nenhuma impressão nos últimos 7 dias — verificar indexação' });
   }
 
-  if (periods['30d'].impressions > 0 && periods['30d'].clicks === 0) {
+  if (p30 && p30.available && p30.impressions > 0 && p30.clicks === 0) {
     insights.push({ type: 'info', message: 'Impressões sem cliques — melhorar titles e descriptions pode aumentar CTR' });
   }
 
-  if (periods['90d'].impressions < 50) {
+  if (p90 && p90.available && p90.impressions < 50) {
     insights.push({ type: 'info', message: 'Volume de impressões ainda baixo — normal para sites com menos de 3 meses de SEO ativo' });
   }
 

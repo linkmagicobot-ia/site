@@ -15,10 +15,16 @@ const http = require('http');
 const vm = require('vm');
 
 const app = require('../server');
+const cache = require('./cache');
 const indexnow = require('./indexnow');
 const inventory = require('./inventory');
 const simulator = require('./gos/simulator');
 const gosEngine = require('./gos/engine');
+const growthEngine = require('./growth/engine');
+const recommend = require('./growth/recommend');
+const internalLinks = require('./growth/internal-links');
+const trends = require('./growth/trends');
+const googleProvider = require('./search-console/index');
 
 let passed = 0;
 let failed = 0;
@@ -221,6 +227,11 @@ async function runTests() {
     assert(realInv.totalHtmlFiles === 81, `Inventário real: totalHtmlFiles dinâmico (${realInv.totalHtmlFiles} === 81)`);
     assert(realInv.growthAnalyzedPages === 80, `Inventário real: growthAnalyzedPages (${realInv.growthAnalyzedPages} === 80)`);
     assert(realInv.sitemapUrls === 79, `Inventário real: sitemapUrls (${realInv.sitemapUrls} === 79)`);
+    assert(
+      realInv.clusters && realInv.clusters.totalClusters === 5 &&
+      realInv.clusters.totalAssets === 25 && realInv.clusters.totalPages === 30,
+      'Inventário real (B5): clusters calculados dinamicamente (5 clusters, 25 ativos, 30 páginas)'
+    );
 
     const urls = realInv.pages.map(p => p.url);
     assert(new Set(urls).size === urls.length, 'Inventário real: zero URLs duplicadas');
@@ -377,6 +388,9 @@ async function runTests() {
       const simUnavail = JSON.parse((await httpRequest(server, '/api/seo/gos/simulate', { headers: { 'x-admin-key': SYNTH_ADMIN_KEY } })).body);
       assert(simUnavail.error === true && simUnavail.before === undefined,
         'Simulador rejeita inteligência indisponível com { error: true } sem inventar 75');
+      const gsUnavail = JSON.parse((await httpRequest(server, '/api/seo/gos/growth-score', { headers: { 'x-admin-key': SYNTH_ADMIN_KEY } })).body);
+      assert(gsUnavail.error === true && gsUnavail.score === undefined,
+        'B3 HTTP: /growth-score rejeita inteligência indisponível sem calcular score falso de 20%');
 
       for (const badVal of ['75', NaN, -1, 101, null, undefined]) {
         gosEngine.getIntelligence = async () => ({ averageScore: badVal });
@@ -455,26 +469,41 @@ async function runTests() {
       return sandbox;
     }
 
-    // 4a. internal-links OK sem órfãs (100% de 75 = 100%)
+    // 4a. internal-links OK sem órfãs indexáveis (100% de 75 = 100%, /BEMVINDO em utilityOrphans)
     const sbNoOrphans = await runHealthScenario(makeMockResponse({
       status: 200,
-      jsonData: { orphanPages: [], stats: { totalLinks: 1045 } }
+      jsonData: {
+        orphanPages: [],
+        utilityOrphans: [{ url: '/BEMVINDO', classification: 'Utilitária / pós-compra', inSitemap: false, reason: 'Página utilitária fora do sitemap' }],
+        stats: { totalPages: 80, totalLinks: 1045, orphanCount: 0, utilityOrphanCount: 1 }
+      }
     }));
     assert(sbNoOrphans.elements['health-score'].textContent === '100%',
-      'SEO Health: sem órfãs + todas integrações válidas => 100%');
+      'SEO Health: sem órfãs indexáveis + todas integrações válidas => 100%');
     assert(sbNoOrphans.elements['health-checks'].innerHTML.includes('Sem páginas órfãs') && sbNoOrphans.elements['health-checks'].innerHTML.includes('(APROVADO)'),
       'SEO Health: internal-links [] exibe APROVADO');
     assert(sbNoOrphans.elements['stat-links'].textContent === '1045', 'SEO Health atualiza total real de links internos');
+    sbNoOrphans.ctx.renderInternalLinks({
+      orphanPages: [],
+      utilityOrphans: [{ url: '/BEMVINDO', classification: 'Utilitária / pós-compra', inSitemap: false, reason: 'Página utilitária fora do sitemap' }],
+      suggestions: [],
+      stats: { totalPages: 80, totalLinks: 1045, avgLinksPerPage: 13.1, orphanCount: 0, utilityOrphanCount: 1 }
+    });
+    assert(
+      sbNoOrphans.elements['internallinks-content'].innerHTML.includes('/BEMVINDO') &&
+      sbNoOrphans.elements['internallinks-content'].innerHTML.includes('Utilitária'),
+      'B6: renderInternalLinks mantém /BEMVINDO visível como utilitária sem falso erro de SEO'
+    );
 
-    // 4b. internal-links com 1 órfã (65/75 = 87%)
+    // 4b. internal-links com 1 órfã indexável (65/75 = 87%)
     const sbWithOrphan = await runHealthScenario(makeMockResponse({
       status: 200,
-      jsonData: { orphanPages: ['/BEMVINDO'], stats: { totalLinks: 1045 } }
+      jsonData: { orphanPages: ['/blog/artigo-orfao'], stats: { totalLinks: 1045 } }
     }));
     assert(sbWithOrphan.elements['health-score'].textContent === '87%',
-      'SEO Health: 1 página órfã reprova peso 10 (65/75 = 87%)');
+      'SEO Health: 1 página órfã indexável reprova peso 10 (65/75 = 87%)');
     assert(sbWithOrphan.elements['health-checks'].innerHTML.includes('REPROVADO (1)'),
-      'SEO Health: internal-links com órfã exibe REPROVADO (1)');
+      'SEO Health: internal-links com órfã indexável exibe REPROVADO (1)');
 
     // 4c. TODOS cenários de falha em internal-links => INDISPONÍVEL (exclui peso 10 do denominador: 65/65 = 100%, mas SEM conceder pontos da órfã!)
     const failureCases = [
@@ -497,7 +526,7 @@ async function runTests() {
         `internal-links falha [${label}]: #stat-links não exibe contagem falsa`);
     }
 
-    // 4d. Verificação matemática explícita do denominador (excluindo unknown: true)
+    // 4d. Verificação matemática explícita do denominador (excluindo unknown: true) + B2 (sem falso 0%)
     const formulaCheck = sbNoOrphans.ctx.computeTechnicalHealthScore([
       { weight: 15, ok: true },
       { weight: 10, ok: false },
@@ -505,12 +534,96 @@ async function runTests() {
       { weight: 15, ok: true },
       { weight: 10, ok: true },
       { weight: 15, ok: false, unknown: true }, // Links quebrados
-      { weight: 10, ok: false, unknown: true }, // internal-links indisponível
+      { weight: 10, ok: false, unknown: true, integrationError: true }, // internal-links indisponível
       { weight: 10, ok: true },
       { weight: 10, ok: false, unknown: true }  // Core Web Vitals
     ]);
-    assert(formulaCheck.totalWeight === 65 && formulaCheck.totalScore === 55 && formulaCheck.pct === 85,
-      'Fórmula Saúde Técnica exclui todos os critérios unknown:true do denominador (55/65 = 85%)');
+    assert(formulaCheck.totalWeight === 65 && formulaCheck.totalScore === 55 && formulaCheck.pct === 85 && formulaCheck.status === 'partial',
+      'Fórmula Saúde Técnica exclui critérios unknown:true e marca parcial (55/65 = 85%)');
+
+    const formulaAllUnknownFail = sbNoOrphans.ctx.computeTechnicalHealthScore([
+      { weight: 15, ok: false, unknown: true, integrationError: true },
+      { weight: 10, ok: false, unknown: true, integrationError: true }
+    ]);
+    assert(formulaAllUnknownFail.pct === null && formulaAllUnknownFail.status === 'integration_failure',
+      'B2: todos critérios com falha retornam pct=null e integration_failure (nunca falso 0%)');
+
+    const formulaAllInsufficient = sbNoOrphans.ctx.computeTechnicalHealthScore([
+      { weight: 15, ok: false, unknown: true, integrationError: false },
+      { weight: 10, ok: false, unknown: true, integrationError: false }
+    ]);
+    assert(formulaAllInsufficient.pct === null && formulaAllInsufficient.status === 'insufficient_data',
+      'B2: critérios apenas pendentes sem dados retornam pct=null e insufficient_data');
+
+    const formulaRealZero = sbNoOrphans.ctx.computeTechnicalHealthScore([
+      { weight: 15, ok: false, unknown: false },
+      { weight: 10, ok: false, unknown: false }
+    ]);
+    assert(formulaRealZero.pct === 0 && formulaRealZero.status === 'zero',
+      'B2: reprovação real de todos critérios medidos preserva pontuação real 0%');
+
+    const sbAllBroken = await runHealthScenario(makeMockResponse({ status: 500, jsonData: { error: true } }));
+    sbAllBroken.elements['health-score'].textContent = '';
+    // Forçar cenário em que até sitemap/robots/schema falham (HTTP 500)
+    const fetchAllDown = async () => makeMockResponse({ status: 500, jsonData: { error: true, message: 'Falha total' } });
+    const sbAllDown = createDomSandbox(seoScript, fetchAllDown);
+    await sbAllDown.ctx.loadSEOHealth();
+    assert(
+      sbAllDown.elements['health-score'].textContent === '—' &&
+      sbAllDown.elements['health-status-note'].textContent.includes('Indisponível'),
+      'B2 DOM: falha total em todas as fontes exibe — e estado Indisponível (sem 0% falso)'
+    );
+
+    // Cenário real de reprovação total em todos os critérios medidos (404 / not configured / órfã) -> 0% legítimo
+    const fetchRealZero = async (url) => {
+      if (url === '/api/seo/health') return makeMockResponse({ status: 200, jsonData: { google: { jwt: false, token: false }, bing: { api: false }, indexnow: { status: 'missing_key', hasEnvKey: false, hasVerificationFile: false, verificationContentMatches: false, message: 'Ausente' } } });
+      if (url === '/api/seo/growth/internal-links') return makeMockResponse({ status: 200, jsonData: { orphanPages: ['/blog/sem-link'], stats: { totalLinks: 0 } } });
+      if (url === '/sitemap.xml' || url === '/robots.txt') return makeMockResponse({ status: 404, textData: '' });
+      if (url === '/') return makeMockResponse({ status: 200, textData: '<html><body>Sem schema</body></html>' });
+      return makeMockResponse({ status: 200, jsonData: {} });
+    };
+    const sbRealZero = createDomSandbox(seoScript, fetchRealZero);
+    await sbRealZero.ctx.loadSEOHealth();
+    assert(
+      sbRealZero.elements['health-score'].textContent === '0%' &&
+      sbRealZero.elements['health-status-note'].textContent.includes('parcialmente'),
+      'B2 DOM: reprovação real de todos critérios medidos preserva pontuação real 0%'
+    );
+
+    // 4d-bis. B1: Diagnóstico do Bing e demais integrações (runDiagnostico / evaluateDiagnostics)
+    const diagNotConf = sbNoOrphans.ctx.evaluateDiagnostics(
+      { google: { jwt: false, token: false, api: false }, bing: { api: false, backlinks: false }, indexnow: { status: 'missing_key', message: 'Chave ausente' }, cache: { entries: 1, valid: 1 } },
+      { google: { status: 'not_configured', message: 'Configure Google' }, bing: { status: 'not_configured', message: 'Configure Bing' }, indexnow: { status: 'missing_key', message: 'Chave ausente' } }
+    );
+    const diagBingCredNC = diagNotConf.find(c => c.name === 'Credenciais Bing');
+    const diagBingApiNC = diagNotConf.find(c => c.name === 'API Bing');
+    assert(diagBingCredNC && diagBingCredNC.status === 'fail' && diagBingApiNC && diagBingApiNC.status === 'fail',
+      'B1: Bing não configurado com health.bing.api=false marca fail (não ok)');
+
+    const diagBingOk = sbNoOrphans.ctx.evaluateDiagnostics(
+      { google: { jwt: true, token: true, api: true }, bing: { api: true, backlinks: true }, indexnow: { status: 'configured', message: 'OK' }, cache: { entries: 2, valid: 2 } },
+      { google: { status: 'ready', message: 'OK' }, bing: { status: 'ready', message: 'OK' }, indexnow: { status: 'configured', message: 'OK' } }
+    );
+    assert(diagBingOk.find(c => c.name === 'API Bing').status === 'ok' && diagBingOk.find(c => c.name === 'API Google').status === 'ok',
+      'B1: Bing e Google configurados e respondendo marcam ok');
+
+    const diagBingFail = sbNoOrphans.ctx.evaluateDiagnostics(
+      { google: { jwt: true, token: false, api: false }, bing: { api: false, backlinks: false }, indexnow: { status: 'configured', message: 'OK' }, cache: { entries: 1, valid: 1 } },
+      { google: { status: 'ready', message: 'OK' }, bing: { status: 'ready', message: 'OK' }, indexnow: { status: 'configured', message: 'OK' } }
+    );
+    assert(diagBingFail.find(c => c.name === 'API Bing').status === 'fail' && diagBingFail.find(c => c.name === 'API Google').status === 'fail',
+      'B1: Credencial configurada com falha na API marca erro de integração (fail)');
+
+    const diagDown = sbNoOrphans.ctx.evaluateDiagnostics(
+      { error: true, message: 'HTTP 500' },
+      { error: true, message: 'HTTP 500' }
+    );
+    assert(
+      diagDown.find(c => c.name === 'API Bing').status === 'warn' &&
+      diagDown.find(c => c.name === 'Cache').status === 'warn' &&
+      diagDown.find(c => c.name === 'Status Geral').status === 'warn',
+      'B1: Falha ao consultar endpoints marca Indisponível (warn), nunca Cache Ativo falso'
+    );
 
     // 4e. Coerência visual IndexNow no seo.html (configured vs missing_verification_file vs erro API)
     assert(
@@ -540,16 +653,55 @@ async function runTests() {
     assert(sbInMissing.alerts[0].includes('INDEXNOW: Arquivo ausente'),
       'testConnection(indexnow) reporta Arquivo ausente de forma coerente');
 
-    // 4f. Inventário no DOM de seo.html
+    // 4f. Inventário e Clusters dinâmicos no DOM de seo.html (B5)
     assert(
       sbNoOrphans.elements['stat-pages'].textContent === '81' &&
       sbNoOrphans.elements['stat-growth-pages'].textContent === '80' &&
-      sbNoOrphans.elements['stat-sitemap'].textContent === '79',
-      'seo.html exibe contagens dinâmicas distintas 81 (Disco), 80 (Growth), 79 (Sitemap)'
+      sbNoOrphans.elements['stat-sitemap'].textContent === '79' &&
+      sbNoOrphans.elements['stat-clusters-val'].textContent === '5' &&
+      sbNoOrphans.elements['cluster-grid'].innerHTML.includes('Clínicas'),
+      'seo.html exibe contagens dinâmicas distintas 81/80/79 e clusters dinâmicos do inventário'
     );
     const tbodyHtml = sbNoOrphans.elements['pages-tbody'].innerHTML;
     assert(expectedSeven.every(u => tbodyHtml.includes(u)),
       'Tabela dinâmica #pages-tbody em seo.html renderiza todas as 7 páginas anteriormente ausentes');
+    sbAllDown.ctx.applyInventoryData({ error: true, message: 'Indisponível' });
+    assert(
+      sbAllDown.elements['stat-clusters-val'].textContent === '—' &&
+      sbAllDown.elements['cluster-grid'].innerHTML.includes('indisponível'),
+      'B5: falha no inventário oculta contagens de clusters sem exibir 5/25/6 falsos'
+    );
+
+    // 4g. B4 Frontend renderTrends sem falsos zeros em falha/indisponibilidade e com zero real
+    sbNoOrphans.ctx.renderTrends({
+      error: true,
+      dataStatus: 'integration_failure',
+      message: 'Falha ao consultar Google Search Console',
+      periods: {},
+      trends: {}
+    });
+    assert(
+      !sbNoOrphans.elements['trends-content'].innerHTML.includes('7d:') &&
+      sbNoOrphans.elements['trends-content'].innerHTML.includes('Falha ao consultar'),
+      'B4 UI: falha em Trends não renderiza cards com 7d: 0 / 30d: 0 / 90d: 0 falsos'
+    );
+    sbNoOrphans.ctx.renderTrends({
+      error: false,
+      dataStatus: 'partial',
+      partial: true,
+      periods: {
+        '7d': { available: true, impressions: 0, clicks: 0, ctr: 0, position: 0 },
+        '30d': { available: false, impressions: null, clicks: null, ctr: null, position: null },
+        '90d': { available: true, impressions: 12, clicks: 1, ctr: 8.3, position: 19 }
+      },
+      trends: { impressions: { direction: '—', change: 'Indisponível', status: 'unavailable' } },
+      insights: []
+    });
+    assert(
+      sbNoOrphans.elements['trends-content'].innerHTML.includes('7d: <strong style="color:var(--text)">0</strong>') &&
+      sbNoOrphans.elements['trends-content'].innerHTML.includes('30d: <strong style="color:var(--text)">—</strong>'),
+      'B4 UI: dados parciais preservam zero real em 7d e exibem — no período indisponível'
+    );
 
     // =========================================================================
     // 5. FRONTEND GROWTH.HTML — Label Score On-Page Médio + Simulador
@@ -589,10 +741,117 @@ async function runTests() {
     const sbGrowthErr = createDomSandbox(growthScript, async () => makeMockResponse({ status: 500, jsonData: { error: true, message: 'Indisponível' } }));
     await sbGrowthErr.ctx.loadScores();
     await sbGrowthErr.ctx.runSim();
-    assert(sbGrowthErr.elements['seo-health-val'].textContent === '—' && sbGrowthErr.elements['seo-health-detail'].textContent === 'Indisponível',
-      'growth.html mostra Indisponível quando /intelligence falha (sem 0% falso)');
+    assert(
+      sbGrowthErr.elements['seo-health-val'].textContent === '—' &&
+      sbGrowthErr.elements['seo-health-detail'].textContent === 'Indisponível' &&
+      sbGrowthErr.elements['growth-score-val'].textContent === '—',
+      'growth.html mostra — e Indisponível quando /intelligence ou /growth-score falha (sem 0% falso)'
+    );
     assert(sbGrowthErr.elements['sim-results'].innerHTML.includes('Acesso negado') || sbGrowthErr.elements['sim-results'].innerHTML.includes('Indisponível') || sbGrowthErr.elements['sim-results'].innerHTML.includes('HTTP 500'),
       'Simulador em growth.html exibe falha quando /simulate falha');
+
+    // =========================================================================
+    // 6. REGRESSÃO B3/B4/B6 — Engine erros vs zero, Trends e Links Utilitários
+    // =========================================================================
+    console.log('\n🧪 6. Regressão Backend B3, B4 e B6');
+
+    // B6 real + fixtures: /BEMVINDO classificado como utilitária fora de orphanPages
+    cache.clearAll();
+    const realIL = await internalLinks.analyze();
+    assert(
+      Array.isArray(realIL.orphanPages) &&
+      realIL.orphanPages.length === 0 &&
+      Array.isArray(realIL.utilityOrphans) &&
+      realIL.utilityOrphans.some(u => u.url === '/BEMVINDO' && u.inSitemap === false) &&
+      !realIL.suggestions.some(s => s.target === '/BEMVINDO'),
+      'B6: /BEMVINDO fica em utilityOrphans com justificativa e zero falsas órfãs indexáveis'
+    );
+
+    const fxLinksDir = path.join(tmpRoot, 'links-fixture-pub');
+    fs.mkdirSync(path.join(fxLinksDir, 'blog'), { recursive: true });
+    fs.writeFileSync(path.join(fxLinksDir, 'index.html'), '<a href="/sobre">Sobre</a>');
+    fs.writeFileSync(path.join(fxLinksDir, 'sobre.html'), '<a href="/">Home</a>');
+    fs.writeFileSync(path.join(fxLinksDir, 'BEMVINDO.html'), '<h1>Obrigado</h1>');
+    fs.writeFileSync(path.join(fxLinksDir, 'obrigado-vip.html'), '<html><head><meta name="robots" content="noindex, nofollow"></head><body>VIP</body></html>');
+    fs.writeFileSync(path.join(fxLinksDir, 'blog', 'esquecido.html'), '<h1>Artigo esquecido</h1>');
+    fs.writeFileSync(path.join(fxLinksDir, 'sitemap.xml'), '<urlset><url><loc>https://site.linkmagico.app.br/</loc></url><url><loc>https://site.linkmagico.app.br/sobre</loc></url><url><loc>https://site.linkmagico.app.br/blog/esquecido</loc></url></urlset>');
+    const fxLinksRes = await internalLinks.analyze({ publicDir: fxLinksDir });
+    assert(
+      fxLinksRes.orphanPages.length === 1 &&
+      fxLinksRes.orphanPages[0] === '/blog/esquecido' &&
+      fxLinksRes.utilityOrphans.some(u => u.url === '/BEMVINDO') &&
+      fxLinksRes.utilityOrphans.some(u => u.url === '/obrigado-vip'),
+      'B6 fixture: artigo indexável sem links continua órfão; utilitária e noindex vão para utilityOrphans'
+    );
+
+    // B3: engine.js propaga falha de recommend.analyzeAll sem converter em 0, mas preserva 0 real
+    const origAnalyzeAll = recommend.analyzeAll;
+    const origGetSummary = googleProvider.getSummary;
+    try {
+      cache.clearAll();
+      recommend.analyzeAll = async () => ({ pages: [], total: 0, averageScore: 0, error: true, message: 'Falha simulada recommend' });
+      const errIntelGos = await gosEngine.getIntelligence();
+      const errIntelGrowth = await growthEngine.generateIntelligence();
+      assert(
+        errIntelGos.error === true && errIntelGos.averageScore === null &&
+        errIntelGrowth.error === true && errIntelGrowth.averageScore === null,
+        'B3: erro em recommend.analyzeAll retorna error=true em GOS e Growth (sem averageScore=0 falso)'
+      );
+
+      cache.clearAll();
+      recommend.analyzeAll = async () => ({ pages: [{ page: '/', scores: { overall: 0, content: 0 } }], total: 1, averageScore: 0 });
+      const zeroIntelGos = await gosEngine.getIntelligence();
+      assert(
+        !zeroIntelGos.error && zeroIntelGos.averageScore === 0 && zeroIntelGos.totalPages === 1,
+        'B3: averageScore=0 legítimo sem error é preservado integralmente em getIntelligence()'
+      );
+
+      // B4: trends.js diferencia integração falha, parcial, não configurada e zero real
+      cache.clearAll();
+      googleProvider.getSummary = async (p) => ({ impressions: 0, clicks: 0, ctr: 0, position: 0, period: p, error: true, message: 'Google API HTTP 503' });
+      const trFail = await trends.analyze();
+      assert(
+        trFail.error === true &&
+        trFail.dataStatus === 'integration_failure' &&
+        trFail.periods['7d'].available === false &&
+        trFail.periods['7d'].impressions === null &&
+        trFail.trends.impressions.status === 'unavailable',
+        'B4: falha na API do Google marca integration_failure sem métricas zeradas nem cache'
+      );
+
+      cache.clearAll();
+      googleProvider.getSummary = async (p) => (
+        p === '30d'
+          ? { impressions: 0, clicks: 0, ctr: 0, position: 0, period: p, error: true, message: 'Timeout 30d' }
+          : { impressions: 0, clicks: 0, ctr: 0, position: 0, period: p }
+      );
+      const trPartial = await trends.analyze();
+      assert(
+        trPartial.dataStatus === 'partial' &&
+        trPartial.partial === true &&
+        trPartial.periods['7d'].available === true &&
+        trPartial.periods['7d'].impressions === 0 &&
+        trPartial.periods['30d'].available === false &&
+        trPartial.trends.impressions.status === 'unavailable',
+        'B4: falha parcial diferencia período disponível (0 real) de indisponível (null)'
+      );
+
+      cache.clearAll();
+      googleProvider.getSummary = async (p) => ({ impressions: 0, clicks: 0, ctr: 0, position: 0, period: p });
+      const trZero = await trends.analyze();
+      assert(
+        trZero.error === false &&
+        trZero.dataStatus === 'ok' &&
+        trZero.periods['7d'].impressions === 0 &&
+        trZero.trends.impressions.status === 'stable' &&
+        trZero.trends.impressions.change === '0%',
+        'B4: zeros legítimos do Google preservam dataStatus=ok e tendência stable 0%'
+      );
+    } finally {
+      recommend.analyzeAll = origAnalyzeAll;
+      googleProvider.getSummary = origGetSummary;
+      cache.clearAll();
+    }
 
   } finally {
     // Remover diretório temporário de fixtures

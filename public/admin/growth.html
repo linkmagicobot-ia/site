@@ -456,16 +456,21 @@ async function loadScores() {
   try {
     const gs = await gf('/growth-score');
     const el = document.getElementById('growth-score-val');
-    const serverScore = gs.score || 0;
-    if (el) el.textContent = serverScore + '%';
     const proj = document.getElementById('growth-score-proj');
-    if (proj && gs.projection) {
-      if (serverScore >= 100) {
-        proj.textContent = '✅ Score máximo atingido!';
-        proj.style.color = 'var(--gl)';
-      } else {
-        proj.textContent = '→ ' + gs.projection.projected + '% após ' + gs.projection.missionsNeeded + ' missões';
+    if (gs && !gs.error && typeof gs.score === 'number' && Number.isFinite(gs.score)) {
+      const serverScore = gs.score;
+      if (el) el.textContent = serverScore + '%';
+      if (proj && gs.projection) {
+        if (serverScore >= 100) {
+          proj.textContent = '✅ Score máximo atingido!';
+          proj.style.color = 'var(--gl)';
+        } else {
+          proj.textContent = '→ ' + gs.projection.projected + '% após ' + gs.projection.missionsNeeded + ' missões';
+        }
       }
+    } else {
+      if (el) el.textContent = '—';
+      if (proj) proj.textContent = (gs && gs.message) ? gs.message : 'Indisponível';
     }
 
     // Score On-Page Médio (média real de seo/growth/recommend.js via /intelligence)

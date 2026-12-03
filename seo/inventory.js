@@ -16,6 +16,69 @@ const path = require('path');
 const audit = require('./audit');
 
 const DEFAULT_PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const UTILITY_PAGE_CLASSIFICATIONS = Object.freeze({
+  '/BEMVINDO': {
+    classification: 'Utilitária / pós-compra',
+    reason: 'Página utilitária de onboarding/pós-compra excluída intencionalmente do sitemap; ausência de link interno não configura erro de SEO.'
+  },
+  '/404': {
+    classification: 'Utilitária / erro',
+    reason: 'Página de erro 404 excluída intencionalmente do sitemap e da análise Growth.'
+  }
+});
+const CLUSTER_SUBTYPE_REGEX = /^\/(templates|fluxos|checklists|prompts|exemplos)\/([^/]+)$/;
+
+function isUtilityPageRoute(urlPath) {
+  const key = normalizeRouteKey(urlPath);
+  return UTILITY_PAGE_CLASSIFICATIONS[key] || null;
+}
+
+const CLUSTER_LABELS = Object.freeze({
+  clinicas: { name: 'Clínicas', color: '#06b6d4' },
+  imobiliarias: { name: 'Imobiliárias', color: '#f59e0b' },
+  ecommerce: { name: 'E-commerce', color: '#8b5cf6' },
+  restaurantes: { name: 'Restaurantes', color: '#ef4444' },
+  infoprodutores: { name: 'Infoprodutores', color: '#10b981' }
+});
+
+function summarizeClusters(pages) {
+  const map = new Map();
+  for (const p of (pages || [])) {
+    const key = normalizeRouteKey(p.url);
+    const subMatch = key.match(CLUSTER_SUBTYPE_REGEX);
+    if (subMatch) {
+      const seg = subMatch[2];
+      if (!map.has(seg)) {
+        const meta = CLUSTER_LABELS[seg] || { name: seg, color: '#8b5cf6' };
+        map.set(seg, { segment: seg, label: meta.name, color: meta.color, landingExists: false, assetsCount: 0, totalPages: 0, inSitemapCount: 0 });
+      }
+      const entry = map.get(seg);
+      entry.assetsCount++;
+      entry.totalPages++;
+      if (p.inSitemap) entry.inSitemapCount++;
+    } else if (p.category === 'Landing') {
+      const seg = key.replace(/^\//, '');
+      if (!map.has(seg)) {
+        const meta = CLUSTER_LABELS[seg] || { name: seg, color: '#8b5cf6' };
+        map.set(seg, { segment: seg, label: meta.name, color: meta.color, landingExists: false, assetsCount: 0, totalPages: 0, inSitemapCount: 0 });
+      }
+      const entry = map.get(seg);
+      entry.landingExists = true;
+      entry.totalPages++;
+      if (p.inSitemap) entry.inSitemapCount++;
+    }
+  }
+
+  const items = Array.from(map.values());
+  const totalAssets = items.reduce((sum, c) => sum + c.assetsCount, 0);
+  const totalPages = items.reduce((sum, c) => sum + c.totalPages, 0);
+  return {
+    totalClusters: items.length,
+    totalAssets,
+    totalPages,
+    items
+  };
+}
 
 function normalizeRouteKey(urlPath) {
   if (!urlPath || urlPath === '/') return '/';
@@ -165,6 +228,7 @@ function getInventory(options = {}) {
     excludedFromGrowth,
     excludedFromSitemap,
     sitemapOnlyUrls,
+    clusters: summarizeClusters(pages),
     pages,
     generatedAt: new Date().toISOString()
   };
@@ -174,5 +238,8 @@ module.exports = {
   getInventory,
   normalizeRouteKey,
   fileRelToUrl,
-  inferCategory
+  inferCategory,
+  readSitemapPaths,
+  isUtilityPageRoute,
+  summarizeClusters
 };

@@ -86,6 +86,10 @@ async function getExecutiveDashboard() {
   }
 }
 
+function isFiniteScore(val) {
+  return typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 100;
+}
+
 /**
  * Growth Intelligence — resumo numérico
  */
@@ -94,6 +98,16 @@ async function getIntelligence() {
   try {
     return await cache.getOrFetch(cacheKey, CACHE_TTL, async () => {
       const [qw, recAll, il, bl, tr] = await gatherData();
+      if (!recAll || recAll.error) {
+        throw new Error((recAll && recAll.message) ? recAll.message : 'Falha na análise de recomendações on-page');
+      }
+      if (!isFiniteScore(recAll.averageScore)) {
+        throw new Error('Score médio de recomendações on-page indisponível ou inválido');
+      }
+      if (!il || il.error) {
+        throw new Error((il && il.message) ? il.message : 'Falha na análise de linkagem interna');
+      }
+
       const nearPage1 = (qw.opportunities || []).filter(o => o.position <= 12).length;
       const declining = tr.trends && tr.trends.position && tr.trends.position.status === 'declining';
       return {
@@ -103,15 +117,23 @@ async function getIntelligence() {
         backlinksRecommended: (bl.actions || []).length,
         incompleteClusters: (il.disconnectedClusters || []).length,
         contentSuggestions: (recAll.pages || []).filter(p => p.scores && p.scores.content < 60).length,
-        orphanPages: (il.orphanPages || []).length,
-        averageScore: recAll.averageScore || 0,
-        totalPages: recAll.total || 0,
+        orphanPages: Array.isArray(il.orphanPages) ? il.orphanPages.length : 0,
+        utilityOrphanPages: Array.isArray(il.utilityOrphans) ? il.utilityOrphans.length : 0,
+        averageScore: recAll.averageScore,
+        totalPages: typeof recAll.total === 'number' ? recAll.total : (recAll.pages || []).length,
         insights: tr.insights || [],
         generatedAt: new Date().toISOString()
       };
     });
   } catch (e) {
-    return { totalOpportunities: 0, error: true, message: e.message };
+    return {
+      totalOpportunities: 0,
+      error: true,
+      recommendationsError: true,
+      averageScore: null,
+      totalPages: null,
+      message: e.message
+    };
   }
 }
 

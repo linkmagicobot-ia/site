@@ -192,6 +192,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
           <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Saúde Técnica / Infraestrutura</div>
           <div id="health-score" style="font-size:2.8rem;font-weight:800;font-family:'Space Grotesk',sans-serif;background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent">—</div>
           <div id="health-stars" style="font-size:1rem;color:var(--orange);letter-spacing:2px">☆☆☆☆☆</div>
+          <div id="health-status-note" style="font-size:.68rem;color:var(--muted);margin-top:4px">Verificando...</div>
         </div>
         <div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px" id="health-checks"></div>
       </div>
@@ -247,8 +248,8 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         </div>
         <div class="stat-card stat-card--orange">
           <div class="stat-card__label"><i class="fas fa-layer-group"></i> Clusters</div>
-          <div class="stat-card__value">5</div>
-          <div class="stat-card__detail">25 ativos totais</div>
+          <div class="stat-card__value" id="stat-clusters-val">—</div>
+          <div class="stat-card__detail" id="stat-clusters-detail">Carregando clusters...</div>
         </div>
       </div>
 
@@ -257,32 +258,8 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         <div class="panel__header">
           <div class="panel__title"><i class="fas fa-cubes"></i> Desempenho por Cluster</div>
         </div>
-        <div class="cluster-grid">
-          <div class="cluster-card" style="border-top:3px solid #06b6d4">
-            <div class="cluster-card__name">🏥 Clínicas</div>
-            <div class="cluster-card__count">6</div>
-            <div class="cluster-card__detail">Landing + 5 ativos</div>
-          </div>
-          <div class="cluster-card" style="border-top:3px solid #f59e0b">
-            <div class="cluster-card__name">🏠 Imobiliárias</div>
-            <div class="cluster-card__count">6</div>
-            <div class="cluster-card__detail">Landing + 5 ativos</div>
-          </div>
-          <div class="cluster-card" style="border-top:3px solid #8b5cf6">
-            <div class="cluster-card__name">🛒 E-commerce</div>
-            <div class="cluster-card__count">6</div>
-            <div class="cluster-card__detail">Landing + 5 ativos</div>
-          </div>
-          <div class="cluster-card" style="border-top:3px solid #ef4444">
-            <div class="cluster-card__name">🍽️ Restaurantes</div>
-            <div class="cluster-card__count">6</div>
-            <div class="cluster-card__detail">Landing + 5 ativos</div>
-          </div>
-          <div class="cluster-card" style="border-top:3px solid #10b981">
-            <div class="cluster-card__name">🎓 Infoprodutores</div>
-            <div class="cluster-card__count">6</div>
-            <div class="cluster-card__detail">Landing + 5 ativos</div>
-          </div>
+        <div class="cluster-grid" id="cluster-grid">
+          <div style="color:var(--muted);font-size:.85rem;padding:8px">Carregando clusters do inventário...</div>
         </div>
       </div>
 
@@ -737,6 +714,67 @@ function renderEcosystemFromInventory(pagesList) {
   }).join('');
 }
 
+function renderClustersFromInventory(data) {
+  const valEl = document.getElementById('stat-clusters-val');
+  const detEl = document.getElementById('stat-clusters-detail');
+  const gridEl = document.getElementById('cluster-grid');
+
+  if (!data || data.error || !Array.isArray(data.pages)) {
+    if (valEl) valEl.textContent = '—';
+    if (detEl) detEl.textContent = 'Inventário indisponível';
+    if (gridEl) gridEl.innerHTML = '<div style="color:var(--muted);font-size:.85rem;padding:8px">Inventário de clusters indisponível.</div>';
+    return;
+  }
+
+  let clusters = data.clusters;
+  if (!clusters || !Array.isArray(clusters.items)) {
+    const map = {};
+    const icons = { clinicas: '🏥 Clínicas', imobiliarias: '🏠 Imobiliárias', ecommerce: '🛒 E-commerce', restaurantes: '🍽️ Restaurantes', infoprodutores: '🎓 Infoprodutores' };
+    const colors = { clinicas: '#06b6d4', imobiliarias: '#f59e0b', ecommerce: '#8b5cf6', restaurantes: '#ef4444', infoprodutores: '#10b981' };
+    data.pages.forEach(p => {
+      const m = String(p.url || '').match(/^\/(templates|fluxos|checklists|prompts|exemplos)\/([^/]+)$/);
+      if (m) {
+        const s = m[2];
+        if (!map[s]) map[s] = { segment: s, label: icons[s] || s, color: colors[s] || '#8b5cf6', landingExists: false, assetsCount: 0, totalPages: 0 };
+        map[s].assetsCount++;
+        map[s].totalPages++;
+      } else if (p.category === 'Landing') {
+        const s = String(p.url || '').replace(/^\//, '');
+        if (!map[s]) map[s] = { segment: s, label: icons[s] || s, color: colors[s] || '#8b5cf6', landingExists: false, assetsCount: 0, totalPages: 0 };
+        map[s].landingExists = true;
+        map[s].totalPages++;
+      }
+    });
+    const items = Object.values(map);
+    clusters = {
+      totalClusters: items.length,
+      totalAssets: items.reduce((a, b) => a + b.assetsCount, 0),
+      totalPages: items.reduce((a, b) => a + b.totalPages, 0),
+      items
+    };
+  }
+
+  if (valEl) valEl.textContent = String(clusters.totalClusters || 0);
+  if (detEl) detEl.textContent = `${clusters.totalAssets || 0} ativos + ${(clusters.items || []).filter(c => c.landingExists).length} landings`;
+
+  if (gridEl) {
+    if (!clusters.items || clusters.items.length === 0) {
+      gridEl.innerHTML = '<div style="color:var(--muted);font-size:.85rem;padding:8px">Nenhum cluster encontrado no inventário.</div>';
+      return;
+    }
+    const iconsBySeg = { clinicas: '🏥', imobiliarias: '🏠', ecommerce: '🛒', restaurantes: '🍽️', infoprodutores: '🎓' };
+    gridEl.innerHTML = clusters.items.map(c => {
+      const icon = iconsBySeg[c.segment] || '📁';
+      const detail = c.landingExists ? `Landing + ${c.assetsCount} ativo(s)` : `${c.assetsCount} ativo(s)`;
+      return `<div class="cluster-card" style="border-top:3px solid ${escapeHtml(c.color || '#8b5cf6')}">
+        <div class="cluster-card__name">${icon} ${escapeHtml(c.label || c.segment)}</div>
+        <div class="cluster-card__count">${c.totalPages}</div>
+        <div class="cluster-card__detail">${escapeHtml(detail)}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
 function applyInventoryData(data) {
   const pagesEl = document.getElementById('stat-pages');
   const pagesDetEl = document.getElementById('stat-pages-detail');
@@ -765,6 +803,7 @@ function applyInventoryData(data) {
     if (covExcl) covExcl.textContent = '—';
     if (covExclDet) covExclDet.textContent = 'Indisponível';
     if (panelTitle) panelTitle.innerHTML = '<i class="fas fa-file-alt"></i> Inventário indisponível';
+    renderClustersFromInventory(data);
     renderEcosystemFromInventory([]);
     renderPages('');
     return;
@@ -791,6 +830,7 @@ function applyInventoryData(data) {
   if (panelTitle) panelTitle.innerHTML = `<i class="fas fa-file-alt"></i> ${total} Páginas HTML (${growth} Growth · ${sm} Sitemap)`;
   setChecklistItem('val-sitemap-item', sm > 0 ? 'pass' : 'fail', `sitemap.xml acessível (${sm} URLs)`);
 
+  renderClustersFromInventory(data);
   renderEcosystemFromInventory(inventoryPages);
   const searchVal = document.getElementById('page-search') ? document.getElementById('page-search').value : '';
   renderPages(searchVal);
@@ -1021,19 +1061,36 @@ function setGrowthBadge(status, text) {
 
 function renderTrends(data) {
   const el = document.getElementById('trends-content');
-  if (data.error) { el.innerHTML = renderError(data.message || 'Erro ao carregar tendências'); return; }
+  if (!el) return;
+  if (!data || data.error || data.dataStatus === 'not_configured' || data.dataStatus === 'integration_failure' || data.dataStatus === 'unavailable') {
+    const msg = (data && data.message) ? data.message : 'Dados do Google Search Console indisponíveis — métricas não exibidas para evitar falsos zeros.';
+    const alertCls = (data && data.dataStatus === 'not_configured') ? 'alert--info' : 'alert--warn';
+    const iconCls = (data && data.dataStatus === 'not_configured') ? 'fa-info-circle' : 'fa-exclamation-triangle';
+    el.innerHTML = `<div class="alert ${alertCls}"><i class="fas ${iconCls}"></i> <div>${escapeHtml(msg)}</div></div>`;
+    return;
+  }
 
   const p = data.periods || {};
   const t = data.trends || {};
   const ins = data.insights || [];
 
   const trendIcon = (d) => {
-    if (!d) return '▬';
+    if (!d || d.status === 'unavailable') return `<span style="color:var(--muted);font-weight:700">${escapeHtml((d && d.change) || 'Indisponível')}</span>`;
     const colors = { '▲': 'var(--green)', '▼': 'var(--red)', '▬': 'var(--muted)' };
-    return `<span style="color:${colors[d.direction] || 'var(--muted)'};font-weight:700">${d.direction} ${d.change}</span>`;
+    return `<span style="color:${colors[d.direction] || 'var(--muted)'};font-weight:700">${escapeHtml(d.direction)} ${escapeHtml(d.change)}</span>`;
   };
 
-  let html = '<div class="stats-grid" style="margin-bottom:16px">';
+  const fmtPeriodVal = (periodObj, key, suffix) => {
+    if (!periodObj || periodObj.available === false) return '—';
+    const v = periodObj[key];
+    return (typeof v === 'number' && Number.isFinite(v)) ? (String(v) + suffix) : '—';
+  };
+
+  let html = '';
+  if (data.dataStatus === 'partial' || data.partial) {
+    html += '<div class="alert alert--warn" style="margin-bottom:12px"><i class="fas fa-exclamation-triangle"></i> <div>Dados parciais do Google Search Console: períodos indisponíveis são exibidos como —.</div></div>';
+  }
+  html += '<div class="stats-grid" style="margin-bottom:16px">';
   const metrics = [
     { key: 'impressions', label: 'Impressões', icon: 'eye', color: 'purple' },
     { key: 'clicks', label: 'Cliques', icon: 'mouse-pointer', color: 'green' },
@@ -1042,19 +1099,19 @@ function renderTrends(data) {
   ];
 
   metrics.forEach(m => {
-    const v7 = p['7d'] ? p['7d'][m.key] : 0;
-    const v30 = p['30d'] ? p['30d'][m.key] : 0;
-    const v90 = p['90d'] ? p['90d'][m.key] : 0;
-    const trend = t[m.key];
     const suffix = m.key === 'ctr' ? '%' : '';
+    const v7 = fmtPeriodVal(p['7d'], m.key, suffix);
+    const v30 = fmtPeriodVal(p['30d'], m.key, suffix);
+    const v90 = fmtPeriodVal(p['90d'], m.key, suffix);
+    const trend = t[m.key];
 
     html += `<div class="stat-card stat-card--${m.color}">
       <div class="stat-card__label"><i class="fas fa-${m.icon}"></i> ${m.label}</div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end">
         <div>
-          <div style="font-size:.7rem;color:var(--muted)">7d: <strong style="color:var(--text)">${v7}${suffix}</strong></div>
-          <div style="font-size:.7rem;color:var(--muted)">30d: <strong style="color:var(--text)">${v30}${suffix}</strong></div>
-          <div style="font-size:.7rem;color:var(--muted)">90d: <strong style="color:var(--text)">${v90}${suffix}</strong></div>
+          <div style="font-size:.7rem;color:var(--muted)">7d: <strong style="color:var(--text)">${v7}</strong></div>
+          <div style="font-size:.7rem;color:var(--muted)">30d: <strong style="color:var(--text)">${v30}</strong></div>
+          <div style="font-size:.7rem;color:var(--muted)">90d: <strong style="color:var(--text)">${v90}</strong></div>
         </div>
         <div style="text-align:right">${trendIcon(trend)}</div>
       </div>
@@ -1066,7 +1123,7 @@ function renderTrends(data) {
     ins.forEach(i => {
       const color = i.type === 'positive' ? 'var(--green)' : i.type === 'warning' ? 'var(--orange)' : 'var(--cyan)';
       const icon = i.type === 'positive' ? 'check-circle' : i.type === 'warning' ? 'exclamation-triangle' : 'info-circle';
-      html += `<div style="padding:8px 12px;margin-bottom:6px;border-left:3px solid ${color};background:var(--surface2);border-radius:0 8px 8px 0;font-size:.85rem"><i class="fas fa-${icon}" style="color:${color};margin-right:8px"></i>${i.message}</div>`;
+      html += `<div style="padding:8px 12px;margin-bottom:6px;border-left:3px solid ${color};background:var(--surface2);border-radius:0 8px 8px 0;font-size:.85rem"><i class="fas fa-${icon}" style="color:${color};margin-right:8px"></i>${escapeHtml(i.message)}</div>`;
     });
   }
 
@@ -1137,14 +1194,17 @@ function renderRecommendations(data) {
 
 function renderInternalLinks(data) {
   const el = document.getElementById('internallinks-content');
-  if (data.error) { el.innerHTML = renderError(data.message || 'Erro'); return; }
+  if (!el) return;
+  if (!data || data.error) { el.innerHTML = renderError((data && data.message) || 'Erro'); return; }
 
   const st = data.stats || {};
+  const utilOrphans = Array.isArray(data.utilityOrphans) ? data.utilityOrphans : [];
+  const utilNote = utilOrphans.length > 0 ? `<div style="font-size:.7rem;color:var(--muted);margin-top:4px">${utilOrphans.length} utilitária(s) fora do sitemap</div>` : '';
   let html = '<div class="stats-grid" style="margin-bottom:16px">';
   html += `<div class="stat-card stat-card--purple"><div class="stat-card__label"><i class="fas fa-file"></i> Páginas</div><div class="stat-card__value">${st.totalPages || 0}</div></div>`;
   html += `<div class="stat-card stat-card--green"><div class="stat-card__label"><i class="fas fa-link"></i> Links</div><div class="stat-card__value">${st.totalLinks || 0}</div></div>`;
   html += `<div class="stat-card stat-card--cyan"><div class="stat-card__label"><i class="fas fa-divide"></i> Média/página</div><div class="stat-card__value">${st.avgLinksPerPage || 0}</div></div>`;
-  html += `<div class="stat-card stat-card--orange"><div class="stat-card__label"><i class="fas fa-ghost"></i> Páginas órfãs</div><div class="stat-card__value">${st.orphanCount || 0}</div></div>`;
+  html += `<div class="stat-card stat-card--orange"><div class="stat-card__label"><i class="fas fa-ghost"></i> Órfãs indexáveis</div><div class="stat-card__value">${st.orphanCount || 0}</div>${utilNote}</div>`;
   html += '</div>';
 
   // Sugestões
@@ -1155,20 +1215,33 @@ function renderInternalLinks(data) {
     sugs.slice(0, 10).forEach(s => {
       const prioColor = s.priority === 'high' ? 'var(--green)' : s.priority === 'medium' ? 'var(--orange)' : 'var(--muted)';
       html += `<tr>
-        <td class="url"><strong>${s.target}</strong></td>
-        <td style="font-size:.8rem">${s.sources.join(', ')}</td>
+        <td class="url"><strong>${escapeHtml(s.target)}</strong></td>
+        <td style="font-size:.8rem">${escapeHtml((s.sources || []).join(', '))}</td>
         <td>${s.currentIncoming}</td>
-        <td><span style="color:${prioColor};font-weight:700;text-transform:uppercase;font-size:.75rem">${s.priority}</span></td>
+        <td><span style="color:${prioColor};font-weight:700;text-transform:uppercase;font-size:.75rem">${escapeHtml(s.priority)}</span></td>
       </tr>`;
     });
     html += '</tbody></table>';
   }
 
-  // Páginas órfãs
+  // Páginas órfãs indexáveis
   if (data.orphanPages && data.orphanPages.length > 0) {
-    html += '<h4 style="margin:16px 0 8px;font-size:.9rem;color:var(--orange)"><i class="fas fa-exclamation-triangle"></i> Páginas Órfãs (sem links apontando)</h4>';
+    html += '<h4 style="margin:16px 0 8px;font-size:.9rem;color:var(--orange)"><i class="fas fa-exclamation-triangle"></i> Páginas Órfãs Indexáveis (sem links apontando)</h4>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:6px">';
-    data.orphanPages.forEach(p => html += `<span style="padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:.8rem">${p}</span>`);
+    data.orphanPages.forEach(p => html += `<span style="padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:.8rem">${escapeHtml(p)}</span>`);
+    html += '</div>';
+  }
+
+  // Páginas utilitárias sem links internos (transparente no diagnóstico, sem falso erro de SEO)
+  if (utilOrphans.length > 0) {
+    html += '<h4 style="margin:16px 0 8px;font-size:.9rem;color:var(--cyan)"><i class="fas fa-info-circle"></i> Páginas Utilitárias / Pós-compra (sem links internos — intencional)</h4>';
+    html += '<div style="display:grid;gap:8px">';
+    utilOrphans.forEach(u => {
+      html += `<div style="padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--cyan);border-radius:8px;font-size:.82rem">
+        <div><strong>${escapeHtml(u.url)}</strong> · <span class="badge badge--pending">${escapeHtml(u.classification || 'Utilitária')}</span> · ${u.inSitemap ? 'No sitemap' : 'Fora do sitemap'}</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:4px">${escapeHtml(u.reason || '')}</div>
+      </div>`;
+    });
     html += '</div>';
   }
 
@@ -1292,6 +1365,7 @@ function evaluateIndexNowHealth(inData) {
       weight: 5,
       status: 'INDISPONÍVEL',
       unknown: true,
+      integrationError: true,
       detail: (inData && inData.message) ? inData.message : 'Estado do IndexNow indisponível'
     };
   }
@@ -1321,30 +1395,89 @@ function evaluateInternalLinksCheck(ilData) {
       weight: 10,
       status: 'INDISPONÍVEL',
       unknown: true,
+      integrationError: true,
       detail
     };
   }
   const orphans = ilData.orphanPages.length;
+  const utilCount = Array.isArray(ilData.utilityOrphans) ? ilData.utilityOrphans.length : 0;
+  let detail;
+  if (orphans === 0) {
+    detail = utilCount > 0 ? `0 órfãs indexáveis (${utilCount} utilitária fora do sitemap)` : '0 páginas órfãs';
+  } else {
+    detail = utilCount > 0 ? `${orphans} página(s) órfã(s) indexável(is) (${utilCount} utilitária)` : `${orphans} página(s) órfã(s)`;
+  }
   return {
     name: 'Sem páginas órfãs',
     ok: orphans === 0,
     weight: 10,
     status: orphans === 0 ? 'APROVADO' : `REPROVADO (${orphans})`,
-    detail: orphans === 0 ? '0 páginas órfãs' : `${orphans} página(s) órfã(s)`
+    detail
   };
 }
 
 function computeTechnicalHealthScore(checks) {
+  const list = Array.isArray(checks) ? checks : [];
   let totalWeight = 0;
   let totalScore = 0;
-  (checks || []).forEach(c => {
-    if (!c.unknown) {
+  let knownChecks = 0;
+  let unknownChecks = 0;
+  let hasIntegrationFailure = false;
+
+  list.forEach(c => {
+    if (!c.unknown && typeof c.weight === 'number' && c.weight > 0) {
+      knownChecks++;
       totalWeight += c.weight;
       if (c.ok) totalScore += c.weight;
+    } else {
+      unknownChecks++;
+      if (c.integrationError) hasIntegrationFailure = true;
     }
   });
-  const pct = totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
-  return { pct, totalScore, totalWeight };
+
+  if (totalWeight <= 0 || knownChecks === 0) {
+    const status = hasIntegrationFailure ? 'integration_failure' : 'insufficient_data';
+    const statusLabel = hasIntegrationFailure
+      ? 'Indisponível (falha de integração)'
+      : 'Dados insuficientes para cálculo';
+    return {
+      pct: null,
+      status,
+      statusLabel,
+      totalScore: 0,
+      totalWeight: 0,
+      knownChecks: 0,
+      unknownChecks,
+      hasIntegrationFailure
+    };
+  }
+
+  const pct = Math.round((totalScore / totalWeight) * 100);
+  let status;
+  let statusLabel;
+  if (pct === 0 && unknownChecks === 0) {
+    status = 'zero';
+    statusLabel = 'Pontuação real: 0%';
+  } else if (unknownChecks > 0) {
+    status = 'partial';
+    statusLabel = hasIntegrationFailure
+      ? `Calculado parcialmente (${knownChecks}/${list.length} · falha de integração)`
+      : `Calculado parcialmente (${knownChecks}/${list.length} critérios)`;
+  } else {
+    status = 'complete';
+    statusLabel = 'Avaliação técnica completa';
+  }
+
+  return {
+    pct,
+    status,
+    statusLabel,
+    totalScore,
+    totalWeight,
+    knownChecks,
+    unknownChecks,
+    hasIntegrationFailure
+  };
 }
 
 // Saúde Técnica / Infraestrutura — verificações reais (sem checks hardcoded)
@@ -1356,29 +1489,29 @@ async function loadSEOHealth() {
     const healthData = await seoFetch('/api/seo/health');
     if (!healthData || healthData.error) {
       const reason = (healthData && healthData.message) ? healthData.message : 'Endpoint /api/seo/health indisponível';
-      checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: reason });
-      checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: reason });
+      checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: reason });
+      checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: reason });
       checks.push(evaluateIndexNowHealth(null));
     } else {
       if (healthData.google) {
         const gOk = Boolean(healthData.google.jwt && healthData.google.token);
         checks.push({ name: 'Google conectado', ok: gOk, weight: 15, status: gOk ? 'APROVADO' : 'REPROVADO' });
       } else {
-        checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
+        checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, integrationError: true });
       }
 
       if (healthData.bing) {
         const bOk = healthData.bing.api === true;
         checks.push({ name: 'Bing conectado', ok: bOk, weight: 10, status: bOk ? 'APROVADO' : 'REPROVADO' });
       } else {
-        checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+        checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true });
       }
 
       checks.push(evaluateIndexNowHealth(healthData.indexnow));
     }
   } catch(e) {
-    checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
-    checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: e.message });
+    checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: e.message });
     checks.push(evaluateIndexNowHealth({ error: true, message: e.message }));
   }
 
@@ -1391,12 +1524,15 @@ async function loadSEOHealth() {
       const urlCount = (smText.match(/<loc>/g) || []).length;
       checks.push({ name: `Sitemap válido (${urlCount} URLs)`, ok: smValid, weight: 15, status: smValid ? 'APROVADO' : 'REPROVADO' });
       setChecklistItem('cov-sitemap-item', smValid ? 'pass' : 'fail', `sitemap.xml ${smValid ? `presente com ${urlCount} URLs` : 'inválido'}`);
+    } else if (smRes.status >= 500 || smRes.status === 429) {
+      checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: `HTTP ${smRes.status}` });
+      setChecklistItem('cov-sitemap-item', 'pending', `sitemap.xml indisponível (HTTP ${smRes.status})`);
     } else {
       checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'REPROVADO' });
       setChecklistItem('cov-sitemap-item', 'fail', `sitemap.xml HTTP ${smRes.status}`);
     }
   } catch(e) {
-    checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: e.message });
     setChecklistItem('cov-sitemap-item', 'pending', 'sitemap.xml indisponível');
   }
 
@@ -1408,17 +1544,20 @@ async function loadSEOHealth() {
       const rtValid = rtText.includes('User-agent') && rtText.includes('Sitemap:');
       checks.push({ name: 'Robots.txt válido', ok: rtValid, weight: 10, status: rtValid ? 'APROVADO' : 'REPROVADO' });
       setChecklistItem('cov-robots-item', rtValid ? 'pass' : 'fail', `robots.txt ${rtValid ? 'presente e válido' : 'inválido'}`);
+    } else if (rtRes.status >= 500 || rtRes.status === 429) {
+      checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: `HTTP ${rtRes.status}` });
+      setChecklistItem('cov-robots-item', 'pending', `robots.txt indisponível (HTTP ${rtRes.status})`);
     } else {
       checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'REPROVADO' });
       setChecklistItem('cov-robots-item', 'fail', `robots.txt HTTP ${rtRes.status}`);
     }
   } catch(e) {
-    checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: e.message });
     setChecklistItem('cov-robots-item', 'pending', 'robots.txt indisponível');
   }
 
   // ── 6. Links quebrados (estado real: sem crawler, marcar como PENDENTE) ──
-  checks.push({ name: 'Links quebrados', ok: false, weight: 15, status: 'PENDENTE', unknown: true });
+  checks.push({ name: 'Links quebrados', ok: false, weight: 15, status: 'PENDENTE', unknown: true, integrationError: false });
 
   // ── 7. Páginas órfãs (nunca assumir 0 em erro/indisponibilidade) ──
   const linksEl = document.getElementById('stat-links');
@@ -1438,7 +1577,7 @@ async function loadSEOHealth() {
       setChecklistItem('cov-orphans-item', orphanCheck.ok ? 'pass' : 'fail', `Páginas órfãs — ${escapeHtml(orphanCheck.detail)}`);
     }
   } catch(e) {
-    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true, detail: e.message });
     if (linksEl) linksEl.textContent = '—';
     if (linksDetEl) linksDetEl.textContent = 'Indisponível';
     setChecklistItem('cov-orphans-item', 'pending', 'Páginas órfãs — indisponível');
@@ -1452,27 +1591,33 @@ async function loadSEOHealth() {
       const hasSchema = schText.includes('application/ld+json');
       checks.push({ name: 'Schema detectado', ok: hasSchema, weight: 10, status: hasSchema ? 'APROVADO' : 'REPROVADO' });
     } else {
-      checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+      checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true });
     }
   } catch(e) {
-    checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+    checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, integrationError: true });
   }
 
   // ── 9. Core Web Vitals (requer PageSpeed Insights — estado real) ──
-  checks.push({ name: 'Core Web Vitals', ok: false, weight: 10, status: 'PENDENTE', unknown: true });
+  checks.push({ name: 'Core Web Vitals', ok: false, weight: 10, status: 'PENDENTE', unknown: true, integrationError: false });
 
-  const { pct } = computeTechnicalHealthScore(checks);
+  const healthEval = computeTechnicalHealthScore(checks);
 
-  // Render score
+  // Render score (nunca exibir falso 0% quando pct === null)
   const scoreEl = document.getElementById('health-score');
   const starsEl = document.getElementById('health-stars');
+  const noteEl = document.getElementById('health-status-note');
   const checksEl = document.getElementById('health-checks');
 
-  if (scoreEl) scoreEl.textContent = pct + '%';
+  if (scoreEl) scoreEl.textContent = healthEval.pct === null ? '—' : (healthEval.pct + '%');
   if (starsEl) {
-    const starCount = Math.round(pct / 20);
-    starsEl.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount);
+    if (healthEval.pct === null) {
+      starsEl.textContent = '☆☆☆☆☆';
+    } else {
+      const starCount = Math.round(healthEval.pct / 20);
+      starsEl.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount);
+    }
   }
+  if (noteEl) noteEl.textContent = healthEval.statusLabel || '';
 
   if (checksEl) {
     let html = '';
@@ -1619,6 +1764,108 @@ async function testConnection(provider) {
   }
 }
 
+function evaluateDiagnostics(health, status) {
+  const healthAvailable = Boolean(health && !health.error);
+  const statusAvailable = Boolean(status && !status.error);
+  const checks = [];
+
+  // Google Search Console
+  if (!statusAvailable && !healthAvailable) {
+    checks.push({ name: 'Credenciais Google', status: 'warn', detail: 'Indisponível — falha ao consultar diagnóstico' });
+    checks.push({ name: 'API Google', status: 'warn', detail: (status && status.message) || (health && health.message) || 'Indisponível' });
+  } else {
+    const gSt = statusAvailable && status.google ? status.google.status : 'unavailable';
+    const gMsg = statusAvailable && status.google ? status.google.message : 'Status Google indisponível';
+    const gHealth = healthAvailable && health.google ? health.google : null;
+
+    if (gSt === 'not_configured') {
+      checks.push({ name: 'Credenciais Google', status: 'fail', detail: 'GOOGLE_SERVICE_ACCOUNT_JSON ausente' });
+      checks.push({ name: 'API Google', status: 'fail', detail: gMsg });
+    } else if (gSt === 'invalid') {
+      checks.push({ name: 'Credenciais Google', status: 'fail', detail: gMsg || 'JSON de credenciais inválido' });
+      checks.push({ name: 'API Google', status: 'fail', detail: gMsg });
+    } else if (gSt === 'ready' && gHealth) {
+      const gOk = Boolean(gHealth.jwt && gHealth.token && gHealth.api);
+      checks.push({ name: 'Credenciais Google', status: gHealth.jwt ? 'ok' : 'fail', detail: gHealth.jwt ? 'JWT configurado' : 'Falha ao assinar JWT Google' });
+      checks.push({ name: 'Permissões Google', status: gHealth.token ? 'ok' : 'fail', detail: gHealth.token ? 'Token OAuth2 válido' : 'Falha na autenticação OAuth2 Google' });
+      checks.push({ name: 'API Google', status: gOk ? 'ok' : 'fail', detail: gOk ? 'Conectada e respondendo' : 'Credencial configurada, mas erro na consulta Search Console' });
+    } else if (gSt === 'ready' && !gHealth) {
+      checks.push({ name: 'Credenciais Google', status: 'ok', detail: 'Configuração detectada (/status)' });
+      checks.push({ name: 'API Google', status: 'warn', detail: 'Health check Google indisponível' });
+    } else {
+      checks.push({ name: 'API Google', status: 'warn', detail: gMsg });
+    }
+  }
+
+  // Bing Webmaster Tools (diferencia configurada+funcional, não configurada, erro e indisponível)
+  if (!statusAvailable && !healthAvailable) {
+    checks.push({ name: 'Credenciais Bing', status: 'warn', detail: 'Indisponível — falha ao consultar diagnóstico' });
+    checks.push({ name: 'API Bing', status: 'warn', detail: (status && status.message) || (health && health.message) || 'Indisponível' });
+  } else {
+    const bSt = statusAvailable && status.bing ? status.bing.status : 'unavailable';
+    const bMsg = statusAvailable && status.bing ? status.bing.message : 'Status Bing indisponível';
+    const bHealth = healthAvailable && health.bing ? health.bing : null;
+
+    if (bSt === 'not_configured') {
+      checks.push({ name: 'Credenciais Bing', status: 'fail', detail: 'BING_WEBMASTER_API_KEY não configurada' });
+      checks.push({ name: 'API Bing', status: 'fail', detail: bMsg });
+    } else if (bSt === 'ready' && bHealth) {
+      const bOk = bHealth.api === true;
+      checks.push({ name: 'Credenciais Bing', status: 'ok', detail: 'BING_WEBMASTER_API_KEY presente' });
+      checks.push({
+        name: 'API Bing',
+        status: bOk ? 'ok' : 'fail',
+        detail: bOk ? 'Conectada e funcional' : 'API Key configurada, mas integração Bing indisponível ou retornou erro'
+      });
+    } else if (bSt === 'ready' && !bHealth) {
+      checks.push({ name: 'Credenciais Bing', status: 'ok', detail: 'BING_WEBMASTER_API_KEY presente' });
+      checks.push({ name: 'API Bing', status: 'warn', detail: 'Health check Bing indisponível' });
+    } else if (!statusAvailable && bHealth) {
+      checks.push({
+        name: 'API Bing',
+        status: bHealth.api === true ? 'ok' : 'warn',
+        detail: bHealth.api === true ? 'Conectada e funcional' : 'Indisponível — falha ao consultar status Bing'
+      });
+    } else {
+      checks.push({ name: 'Credenciais Bing', status: 'fail', detail: bMsg });
+      checks.push({ name: 'API Bing', status: 'fail', detail: bMsg });
+    }
+  }
+
+  // IndexNow
+  const inStatusObj = (statusAvailable && status.indexnow) || (healthAvailable && health.indexnow);
+  if (!inStatusObj || inStatusObj.error || inStatusObj.status === 'error') {
+    checks.push({ name: 'IndexNow', status: 'warn', detail: (inStatusObj && inStatusObj.message) || 'Estado indisponível' });
+  } else {
+    checks.push({
+      name: 'IndexNow',
+      status: inStatusObj.status === 'configured' ? 'ok' : 'fail',
+      detail: inStatusObj.message || inStatusObj.status
+    });
+  }
+
+  // Cache
+  if (healthAvailable && health.cache) {
+    checks.push({ name: 'Cache', status: 'ok', detail: `${health.cache.entries || 0} entradas, ${health.cache.valid || 0} válidas` });
+  } else {
+    checks.push({ name: 'Cache', status: 'warn', detail: 'Estado do cache indisponível' });
+  }
+
+  // Status geral
+  const nonSummaryCount = checks.length;
+  const allOk = checks.filter(c => c.status === 'ok').length;
+  const hasWarn = checks.some(c => c.status === 'warn');
+  checks.push({
+    name: 'Status Geral',
+    status: (!healthAvailable && !statusAvailable) ? 'warn' : (allOk === nonSummaryCount ? 'ok' : (hasWarn || allOk > 0 ? 'warn' : 'fail')),
+    detail: (!healthAvailable && !statusAvailable)
+      ? 'Diagnóstico indisponível'
+      : `${allOk}/${nonSummaryCount} verificações OK`
+  });
+
+  return checks;
+}
+
 // Diagnóstico
 async function runDiagnostico() {
   const panel = document.getElementById('diagnostico-panel');
@@ -1632,41 +1879,7 @@ async function runDiagnostico() {
       seoFetch('/api/seo/status')
     ]);
 
-    const checks = [];
-
-    // Credenciais
-    const gJwt = health && health.google && health.google.jwt;
-    checks.push({ name: 'Credenciais Google', status: gJwt ? 'ok' : 'fail', detail: gJwt ? 'JWT configurado' : 'GOOGLE_SERVICE_ACCOUNT_JSON ausente' });
-
-    const bKey = health && health.bing && health.bing.api !== undefined;
-    checks.push({ name: 'Credenciais Bing', status: bKey ? 'ok' : 'fail', detail: bKey ? 'API Key configurada' : 'BING_WEBMASTER_API_KEY ausente' });
-
-    // Permissões
-    const gToken = health && health.google && health.google.token;
-    checks.push({ name: 'Permissões Google', status: gToken ? 'ok' : 'warn', detail: gToken ? 'Token OAuth2 válido' : 'Não foi possível obter token' });
-
-    // APIs
-    const gStatus = status && status.google ? status.google.status : 'not_configured';
-    checks.push({ name: 'API Google', status: gStatus === 'ready' ? 'ok' : 'fail', detail: status && status.google ? status.google.message : 'Não disponível' });
-
-    const bStatus = status && status.bing ? status.bing.status : 'not_configured';
-    checks.push({ name: 'API Bing', status: bStatus === 'ready' ? 'ok' : 'warn', detail: status && status.bing ? status.bing.message : 'Não disponível' });
-
-    const inStatusObj = (status && status.indexnow) || (health && health.indexnow);
-    const inOkDiag = Boolean(inStatusObj && inStatusObj.status === 'configured');
-    checks.push({
-      name: 'IndexNow',
-      status: !inStatusObj ? 'warn' : (inOkDiag ? 'ok' : 'fail'),
-      detail: inStatusObj ? inStatusObj.message : 'Estado indisponível'
-    });
-
-    // Cache
-    const cacheStats = health && health.cache;
-    checks.push({ name: 'Cache', status: 'ok', detail: cacheStats ? `${cacheStats.entries || 0} entradas, ${cacheStats.valid || 0} válidas` : 'Ativo' });
-
-    // Status geral
-    const allOk = checks.filter(c => c.status === 'ok').length;
-    checks.push({ name: 'Status Geral', status: allOk >= 4 ? 'ok' : 'warn', detail: `${allOk}/${checks.length - 1} verificações OK` });
+    const checks = evaluateDiagnostics(health, status);
 
     // Render
     let html = '<div style="display:grid;gap:8px">';
@@ -1675,7 +1888,7 @@ async function runDiagnostico() {
       const color = c.status === 'ok' ? 'var(--green)' : c.status === 'warn' ? 'var(--orange)' : 'var(--red)';
       html += `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface2);border-radius:8px">
         <span style="color:${color};font-weight:700;font-size:1rem;min-width:20px;text-align:center">${icon}</span>
-        <div style="flex:1"><div style="font-size:.85rem;font-weight:600">${c.name}</div><div style="font-size:.75rem;color:var(--muted)">${c.detail}</div></div>
+        <div style="flex:1"><div style="font-size:.85rem;font-weight:600">${escapeHtml(c.name)}</div><div style="font-size:.75rem;color:var(--muted)">${escapeHtml(c.detail)}</div></div>
       </div>`;
     });
     html += '</div>';

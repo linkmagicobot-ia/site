@@ -151,6 +151,12 @@ const simulator = require('../seo/gos/simulator');
 // Growth Score
 router.get('/growth-score', safe(async () => {
   const intel = await engine.getIntelligence();
+  if (!intel || intel.error) {
+    return {
+      error: true,
+      message: (intel && intel.message) ? intel.message : 'Inteligência GOS indisponível para calcular Growth Score'
+    };
+  }
   const stats = missions.getStats();
   const scoreData = scoring.calculate({ ...intel, missionsCompleted: stats.completed, missionsTotal: stats.total });
   const projection = scoring.project(scoreData.score, 3);
