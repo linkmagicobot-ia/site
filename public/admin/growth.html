@@ -151,8 +151,9 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--t);background:var(--bg
 <!-- Score Cards -->
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
   <div class="pnl" style="text-align:center;padding:20px;border-top:3px solid var(--g)">
-    <div style="font-size:.72rem;color:var(--m)">SEO Health</div>
+    <div style="font-size:.72rem;color:var(--m)">Score On-Page Médio</div>
     <div id="seo-health-val" style="font-size:2.2rem;font-weight:800;font-family:'Space Grotesk',sans-serif;background:linear-gradient(135deg,var(--g),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent">—</div>
+    <div id="seo-health-detail" style="font-size:.7rem;color:var(--m);margin-top:2px"></div>
   </div>
   <div class="pnl" style="text-align:center;padding:20px;border-top:3px solid var(--p)">
     <div style="font-size:.72rem;color:var(--m)">Growth Score</div>
@@ -467,10 +468,18 @@ async function loadScores() {
       }
     }
 
-    // SEO Health estimate (sum from intelligence)
+    // Score On-Page Médio (média real de seo/growth/recommend.js via /intelligence)
     const intel = await gf('/intelligence');
     const hEl = document.getElementById('seo-health-val');
-    if (hEl) hEl.textContent = (intel.averageScore || 0) + '%';
+    const hDet = document.getElementById('seo-health-detail');
+    if (intel && !intel.error && typeof intel.averageScore === 'number' && Number.isFinite(intel.averageScore) && intel.averageScore >= 0 && intel.averageScore <= 100) {
+      const avg = Math.round(intel.averageScore);
+      if (hEl) hEl.textContent = avg + '/100';
+      if (hDet) hDet.textContent = `${intel.totalPages || 0} páginas analisadas · On-Page (recommend.js)`;
+    } else {
+      if (hEl) hEl.textContent = '—';
+      if (hDet) hDet.textContent = 'Indisponível';
+    }
   } catch(e) {}
 }
 
@@ -495,11 +504,15 @@ async function runSim() {
   const n = document.getElementById('sim-missions')?.value || 3;
   const d = await gf('/simulate?missions=' + n);
   const el = document.getElementById('sim-results');
-  if (!el || d.error) return;
+  if (!el) return;
+  if (!d || d.error) {
+    el.innerHTML = `<div style="font-size:.82rem;color:var(--m)">${(d && d.message) ? d.message : 'Simulação indisponível.'}</div>`;
+    return;
+  }
   let h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">';
   const metrics = [
     { label: 'Growth Score', before: d.before.growthScore + '%', after: d.after.growthScore + '%', delta: d.deltas.growthScore, color: '--p' },
-    { label: 'SEO Health', before: d.before.seoHealth + '%', after: d.after.seoHealth + '%', delta: d.deltas.seoHealth, color: '--g' },
+    { label: 'Score On-Page Médio', before: d.before.seoHealth + '/100', after: d.after.seoHealth + '/100', delta: d.deltas.seoHealth, color: '--g' },
     { label: 'CTR', before: d.before.ctr, after: d.after.ctr, delta: d.deltas.ctr, color: '--c' },
     { label: 'Posição Média', before: d.before.positionAvg, after: d.after.positionAvg, delta: d.deltas.positionAvg, color: '--o' }
   ];

@@ -176,11 +176,23 @@ router.get('/financial', safe(async (req) => {
 // Simulator
 router.get('/simulate', safe(async (req) => {
   const intel = await engine.getIntelligence();
+  if (!intel || intel.error) {
+    return {
+      error: true,
+      message: (intel && intel.message) ? intel.message : 'Inteligência GOS indisponível para simulação'
+    };
+  }
+  if (!simulator.isValidScore(intel.averageScore)) {
+    return {
+      error: true,
+      message: 'Score On-Page Médio indisponível ou fora da escala (0-100)'
+    };
+  }
   const stats = missions.getStats();
   const gs = scoring.calculate({ ...intel, missionsCompleted: stats.completed, missionsTotal: stats.total });
   return simulator.simulate({
     currentScore: gs.score,
-    currentSEOHealth: 75,
+    currentSEOHealth: intel.averageScore,
     currentCTR: intel.ctr || 2,
     currentPosition: intel.avgPosition || 40,
     missionsToComplete: parseInt(req.query.missions) || 3

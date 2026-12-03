@@ -16,10 +16,142 @@ const path = require('path');
 const crypto = require('crypto');
 
 const HOST = process.env.INDEXNOW_HOST || 'site.linkmagico.app.br';
-const KEY = process.env.INDEXNOW_KEY || '';
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const SITEMAP_PATH = path.join(PUBLIC_DIR, 'sitemap.xml');
 const INDEXNOW_API = 'api.indexnow.org';
+const INDEXNOW_KEY_REGEX = /^[a-zA-Z0-9-]{16,128}$/;
+
+function getHost() {
+  return process.env.INDEXNOW_HOST || HOST;
+}
+
+function getEnvKey() {
+  return typeof process.env.INDEXNOW_KEY === 'string' ? process.env.INDEXNOW_KEY : '';
+}
+
+function isValidKeyFormat(key) {
+  return typeof key === 'string' && INDEXNOW_KEY_REGEX.test(key);
+}
+
+/**
+ * Consulta estado real da configuração do IndexNow sem expor a chave.
+ * @param {object} [options]
+ * @returns {{status: string, hasEnvKey: boolean, validKeyFormat: boolean, hasVerificationFile: boolean, verificationContentMatches: boolean, message: string}}
+ */
+function getStatus(options = {}) {
+  const rawKey = Object.prototype.hasOwnProperty.call(options, 'envKey')
+    ? options.envKey
+    : getEnvKey();
+  const publicDir = options.publicDir || PUBLIC_DIR;
+  const fsImpl = options.fsImpl || fs;
+
+  if (rawKey === undefined || rawKey === null || String(rawKey).trim() === '') {
+    return {
+      status: 'missing_key',
+      hasEnvKey: false,
+      validKeyFormat: false,
+      hasVerificationFile: false,
+      verificationContentMatches: false,
+      message: 'INDEXNOW_KEY não configurada no ambiente.'
+    };
+  }
+
+  const keyStr = String(rawKey);
+  const trimmedKey = keyStr.trim();
+  if (keyStr !== trimmedKey || !isValidKeyFormat(trimmedKey)) {
+    return {
+      status: 'invalid_key',
+      hasEnvKey: true,
+      validKeyFormat: false,
+      hasVerificationFile: false,
+      verificationContentMatches: false,
+      message: 'INDEXNOW_KEY possui formato inválido para o protocolo IndexNow.'
+    };
+  }
+
+  const resolvedPublicDir = path.resolve(publicDir);
+  const keyFilePath = path.resolve(resolvedPublicDir, `${trimmedKey}.txt`);
+  if (!keyFilePath.startsWith(resolvedPublicDir + path.sep)) {
+    return {
+      status: 'invalid_key',
+      hasEnvKey: true,
+      validKeyFormat: false,
+      hasVerificationFile: false,
+      verificationContentMatches: false,
+      message: 'INDEXNOW_KEY possui formato inválido.'
+    };
+  }
+
+  let stat;
+  try {
+    stat = fsImpl.statSync(keyFilePath);
+  } catch (e) {
+    if (e && e.code === 'ENOENT') {
+      return {
+        status: 'missing_verification_file',
+        hasEnvKey: true,
+        validKeyFormat: true,
+        hasVerificationFile: false,
+        verificationContentMatches: false,
+        message: 'Arquivo de verificação do IndexNow não encontrado em public/.'
+      };
+    }
+    return {
+      status: 'error',
+      hasEnvKey: true,
+      validKeyFormat: true,
+      hasVerificationFile: false,
+      verificationContentMatches: false,
+      message: 'Erro ao validar arquivo de verificação do IndexNow.'
+    };
+  }
+
+  if (!stat || !stat.isFile()) {
+    return {
+      status: 'error',
+      hasEnvKey: true,
+      validKeyFormat: true,
+      hasVerificationFile: false,
+      verificationContentMatches: false,
+      message: 'Caminho de verificação do IndexNow não é um arquivo regular.'
+    };
+  }
+
+  let content;
+  try {
+    content = fsImpl.readFileSync(keyFilePath, 'utf8');
+  } catch (e) {
+    return {
+      status: 'error',
+      hasEnvKey: true,
+      validKeyFormat: true,
+      hasVerificationFile: true,
+      verificationContentMatches: false,
+      message: 'Erro ao ler arquivo de verificação do IndexNow.'
+    };
+  }
+
+  const normalizedContent = String(content).replace(/^\uFEFF/, '').replace(/(?:\r\n|\r|\n)$/, '');
+  if (normalizedContent !== trimmedKey) {
+    return {
+      status: 'invalid_verification_file',
+      hasEnvKey: true,
+      validKeyFormat: true,
+      hasVerificationFile: true,
+      verificationContentMatches: false,
+      message: 'Arquivo de verificação existe, mas o conteúdo não corresponde à INDEXNOW_KEY.'
+    };
+  }
+
+  return {
+    status: 'configured',
+    hasEnvKey: true,
+    validKeyFormat: true,
+    hasVerificationFile: true,
+    verificationContentMatches: true,
+    message: 'IndexNow configurado e arquivo de verificação validado.'
+  };
+}
 
 /**
  * Gera uma chave IndexNow e salva o arquivo de verificação
@@ -43,15 +175,17 @@ function generateKey() {
  */
 function submitUrls(urls) {
   return new Promise((resolve, reject) => {
-    if (!KEY) {
+    const key = getEnvKey().trim();
+    const host = getHost();
+    if (!key) {
       reject(new Error('INDEXNOW_KEY não configurada. Execute: node seo/indexnow.js generate-key'));
       return;
     }
 
     const payload = JSON.stringify({
-      host: HOST,
-      key: KEY,
-      keyLocation: `https://${HOST}/${KEY}.txt`,
+      host,
+      key,
+      keyLocation: `https://${host}/${key}.txt`,
       urlList: urls
     });
 
@@ -85,7 +219,8 @@ function submitUrls(urls) {
  * @param {string} url - URL completa
  */
 async function notifyUrlChange(url) {
-  const fullUrl = url.startsWith('http') ? url : `https://${HOST}${url}`;
+  const host = getHost();
+  const fullUrl = url.startsWith('http') ? url : `https://${host}${url}`;
   console.log(`📤 Enviando: ${fullUrl}`);
   try {
     const result = await submitUrls([fullUrl]);
@@ -163,4 +298,12 @@ if (require.main === module) {
   }
 }
 
-module.exports = { generateKey, submitUrls, notifyUrlChange, submitSitemap };
+module.exports = {
+  generateKey,
+  submitUrls,
+  notifyUrlChange,
+  submitSitemap,
+  getStatus,
+  isValidKeyFormat,
+  INDEXNOW_KEY_REGEX
+};

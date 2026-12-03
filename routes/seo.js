@@ -15,6 +15,8 @@ const express = require('express');
 const router = express.Router();
 const google = require('../seo/search-console/index');
 const bing = require('../seo/bing/index');
+const indexnow = require('../seo/indexnow');
+const inventory = require('../seo/inventory');
 const cache = require('../seo/cache');
 const telemetry = require('../seo/telemetry');
 const config = require('../seo/config');
@@ -27,6 +29,7 @@ router.get('/status', (req, res) => {
     res.json({
       google: google.getStatus(),
       bing: bing.getStatus(),
+      indexnow: indexnow.getStatus(),
       version: config.PROVIDER_VERSION
     });
   } catch (e) {
@@ -42,6 +45,7 @@ router.get('/health', async (req, res) => {
   try {
     const googleStatus = google.getStatus();
     const bingStatus = bing.getStatus();
+    const indexNowStatus = indexnow.getStatus();
     const cacheStats = cache.stats();
     const telemetryData = telemetry.getSnapshot();
 
@@ -75,6 +79,7 @@ router.get('/health', async (req, res) => {
     res.json({
       google: googleHealth,
       bing: bingHealth,
+      indexnow: indexNowStatus,
       cache: cacheStats,
       telemetry: telemetryData,
       version: config.PROVIDER_VERSION
@@ -82,6 +87,28 @@ router.get('/health', async (req, res) => {
   } catch (e) {
     console.error('[SEO] Route /health error:', e.message);
     res.json({ error: true, message: 'Erro no health check' });
+  }
+});
+
+// ============================================================
+// GET /api/seo/inventory
+// ============================================================
+router.get('/inventory', (req, res) => {
+  try {
+    res.json(inventory.getInventory());
+  } catch (e) {
+    console.error('[SEO] Route /inventory error:', e.message);
+    res.json({
+      totalHtmlFiles: 0,
+      growthAnalyzedPages: 0,
+      sitemapUrls: 0,
+      excludedFromGrowth: [],
+      excludedFromSitemap: [],
+      sitemapOnlyUrls: [],
+      pages: [],
+      error: true,
+      message: 'Erro ao calcular inventário SEO'
+    });
   }
 });
 

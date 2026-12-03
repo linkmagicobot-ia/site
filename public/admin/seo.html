@@ -188,8 +188,8 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
       <!-- SEO Health Card -->
       <div id="seo-health-card" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px;display:flex;align-items:center;gap:24px;position:relative;overflow:hidden">
         <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--green),var(--cyan))"></div>
-        <div style="min-width:100px;text-align:center">
-          <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">SEO Health</div>
+        <div style="min-width:140px;text-align:center">
+          <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">Saúde Técnica / Infraestrutura</div>
           <div id="health-score" style="font-size:2.8rem;font-weight:800;font-family:'Space Grotesk',sans-serif;background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent">—</div>
           <div id="health-stars" style="font-size:1rem;color:var(--orange);letter-spacing:2px">☆☆☆☆☆</div>
         </div>
@@ -226,19 +226,24 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
 
       <div class="stats-grid">
         <div class="stat-card stat-card--purple">
-          <div class="stat-card__label"><i class="fas fa-file-alt"></i> Total de Páginas</div>
-          <div class="stat-card__value" id="stat-pages">82</div>
-          <div class="stat-card__detail">Arquivos HTML no site</div>
+          <div class="stat-card__label"><i class="fas fa-file-alt"></i> HTML Públicos (Disco)</div>
+          <div class="stat-card__value" id="stat-pages">—</div>
+          <div class="stat-card__detail" id="stat-pages-detail">Carregando inventário...</div>
+        </div>
+        <div class="stat-card stat-card--cyan">
+          <div class="stat-card__label"><i class="fas fa-chart-line"></i> Analisadas (Growth)</div>
+          <div class="stat-card__value" id="stat-growth-pages">—</div>
+          <div class="stat-card__detail" id="stat-growth-detail">Elegíveis à análise on-page</div>
         </div>
         <div class="stat-card stat-card--green">
           <div class="stat-card__label"><i class="fas fa-sitemap"></i> No Sitemap</div>
-          <div class="stat-card__value" id="stat-sitemap">79</div>
-          <div class="stat-card__detail">URLs indexáveis</div>
+          <div class="stat-card__value" id="stat-sitemap">—</div>
+          <div class="stat-card__detail" id="stat-sitemap-detail">URLs publicadas no sitemap.xml</div>
         </div>
         <div class="stat-card stat-card--cyan">
           <div class="stat-card__label"><i class="fas fa-link"></i> Links Internos</div>
-          <div class="stat-card__value" id="stat-links">470+</div>
-          <div class="stat-card__detail">Verificados, 0 quebrados</div>
+          <div class="stat-card__value" id="stat-links">—</div>
+          <div class="stat-card__detail" id="stat-links-detail">Verificando linkagem...</div>
         </div>
         <div class="stat-card stat-card--orange">
           <div class="stat-card__label"><i class="fas fa-layer-group"></i> Clusters</div>
@@ -287,18 +292,9 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
           <div class="panel__title"><i class="fas fa-globe"></i> Ecossistema de Conteúdo</div>
         </div>
         <table class="seo-table">
-          <thead><tr><th>Categoria</th><th>Páginas</th><th>Cobertura</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>Institucional</td><td>5</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">Completo</span></td></tr>
-            <tr><td>Produto</td><td>3</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">Completo</span></td></tr>
-            <tr><td>Legal & Compliance</td><td>5</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">Completo</span></td></tr>
-            <tr><td>Glossário</td><td>18</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">17 termos</span></td></tr>
-            <tr><td>Blog</td><td>7</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">6 artigos</span></td></tr>
-            <tr><td>Ferramentas</td><td>1</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">Calculadora ROI</span></td></tr>
-            <tr><td>Landing Pages</td><td>5</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">5 segmentos</span></td></tr>
-            <tr><td>Clusters</td><td>25</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">5 × 5 ativos</span></td></tr>
-            <tr><td>Roadmap & Changelog</td><td>2</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">Completo</span></td></tr>
-            <tr><td>Documentação</td><td>1</td><td><div class="progress"><div class="progress__bar progress__bar--green" style="width:100%"></div></div></td><td><span class="badge badge--live">API Docs</span></td></tr>
+          <thead><tr><th>Categoria</th><th>Páginas</th><th>No Sitemap</th><th>Status</th></tr></thead>
+          <tbody id="ecosystem-tbody">
+            <tr><td colspan="4" style="color:var(--muted)">Carregando inventário...</td></tr>
           </tbody>
         </table>
       </div>
@@ -370,24 +366,20 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         <button class="btn btn--primary btn--sm" onclick="runCommand('seo:index-report')"><i class="fas fa-sync"></i> Atualizar</button>
       </div>
       <div class="stats-grid">
-        <div class="stat-card stat-card--green"><div class="stat-card__label">URLs no Sitemap</div><div class="stat-card__value">79</div></div>
-        <div class="stat-card stat-card--purple"><div class="stat-card__label">Páginas HTML</div><div class="stat-card__value">82</div></div>
-        <div class="stat-card stat-card--cyan"><div class="stat-card__label">Fora do Sitemap</div><div class="stat-card__value">2</div><div class="stat-card__detail">404.html, BEMVINDO.html</div></div>
-        <div class="stat-card stat-card--orange"><div class="stat-card__label">Canonical OK</div><div class="stat-card__value">100%</div></div>
+        <div class="stat-card stat-card--green"><div class="stat-card__label">URLs no Sitemap</div><div class="stat-card__value" id="cov-sitemap">—</div></div>
+        <div class="stat-card stat-card--purple"><div class="stat-card__label">HTML Públicos (Disco)</div><div class="stat-card__value" id="cov-html">—</div></div>
+        <div class="stat-card stat-card--cyan"><div class="stat-card__label">Analisadas (Growth)</div><div class="stat-card__value" id="cov-growth">—</div></div>
+        <div class="stat-card stat-card--orange"><div class="stat-card__label">Fora do Sitemap</div><div class="stat-card__value" id="cov-excluded">—</div><div class="stat-card__detail" id="cov-excluded-detail">Verificando...</div></div>
       </div>
       <div class="panel">
         <div class="panel__header"><div class="panel__title"><i class="fas fa-list-check"></i> Checklist de Cobertura</div></div>
         <ul class="check-list">
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> robots.txt presente e válido</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml presente com 79 URLs</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Canonical em todas as páginas</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> H1 único em todas as páginas</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> BreadcrumbList Schema em todos os clusters</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> 0 links internos quebrados (470 verificados)</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> 0 páginas órfãs nos clusters</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Google Search Console — 48 indexadas, 33 pendentes</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Bing Webmaster Tools — sitemap submetido (79 URLs)</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> IndexNow — ativo, 79 URLs enviadas (verificação real necessária)</li>
+          <li id="cov-robots-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> robots.txt — verificando...</li>
+          <li id="cov-sitemap-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> sitemap.xml — verificando...</li>
+          <li id="cov-orphans-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Páginas órfãs (Growth) — verificando...</li>
+          <li id="cov-google-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Google Search Console — verificando...</li>
+          <li id="cov-bing-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Bing Webmaster Tools — verificando...</li>
+          <li id="cov-indexnow-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> IndexNow — verificando...</li>
         </ul>
       </div>
     </div>
@@ -399,11 +391,11 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
       </div>
       <div class="panel">
         <div class="panel__header">
-          <div class="panel__title"><i class="fas fa-file-alt"></i> 82 Páginas HTML</div>
+          <div class="panel__title" id="pages-panel-title"><i class="fas fa-file-alt"></i> Inventário de Páginas HTML</div>
           <input type="text" id="page-search" placeholder="Filtrar..." style="padding:6px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.85rem;font-family:'Inter',sans-serif">
         </div>
         <table class="seo-table" id="pages-table">
-          <thead><tr><th>Página</th><th>Categoria</th><th>Sitemap</th><th>Canonical</th></tr></thead>
+          <thead><tr><th>Página</th><th>Categoria</th><th>Sitemap</th><th>Growth</th></tr></thead>
           <tbody id="pages-tbody"></tbody>
         </table>
       </div>
@@ -442,18 +434,21 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
         <h1>Index<span>Now</span></h1>
         <button class="btn btn--primary btn--sm" onclick="runCommand('seo:indexnow')"><i class="fas fa-bolt"></i> Enviar URLs</button>
       </div>
-      <div class="alert alert--info">
+      <div class="alert alert--info" id="indexnow-section-alert">
         <i class="fas fa-info-circle"></i>
-        <div>O IndexNow permite notificar mecanismos de busca (Bing, Yandex, Naver) sobre páginas novas ou atualizadas instantaneamente. Configure a variável de ambiente <code>INDEXNOW_KEY</code> para ativar.</div>
+        <div id="indexnow-section-message">Verificando configuração real do IndexNow no servidor...</div>
       </div>
       <div class="panel">
-        <div class="panel__header"><div class="panel__title"><i class="fas fa-bolt"></i> Configuração</div></div>
-        <ul class="check-list">
-          <li><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Gerar chave IndexNow: <code>node seo/indexnow.js generate-key</code></li>
-          <li><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Configurar INDEXNOW_KEY no ambiente</li>
-          <li><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Arquivo de verificação em public/</li>
-          <li><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Testar envio: <code>node seo/indexnow.js submit https://site.linkmagico.app.br/</code></li>
-          <li><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Enviar todas: <code>node seo/indexnow.js all</code></li>
+        <div class="panel__header">
+          <div class="panel__title"><i class="fas fa-bolt"></i> Estado da Configuração</div>
+          <span id="indexnow-section-badge" class="badge badge--pending">Verificando...</span>
+        </div>
+        <ul class="check-list" id="indexnow-checklist">
+          <li id="in-check-env"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Variável <code>INDEXNOW_KEY</code> no ambiente</li>
+          <li id="in-check-format"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Formato válido da chave IndexNow</li>
+          <li id="in-check-file"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Arquivo de verificação correspondente em <code>public/</code></li>
+          <li id="in-check-match"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> Conteúdo validado conforme protocolo IndexNow</li>
+          <li><span class="check-icon check-icon--pending"><i class="fas fa-terminal"></i></span> Envio manual CLI: <code>node seo/indexnow.js all</code></li>
         </ul>
       </div>
     </div>
@@ -478,7 +473,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(-
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Compression (gzip) ativo</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Cache headers configurados (7d)</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> robots.txt acessível</li>
-          <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> sitemap.xml acessível (79 URLs)</li>
+          <li id="val-sitemap-item"><span class="check-icon check-icon--pending"><i class="fas fa-clock"></i></span> sitemap.xml — verificando contagem...</li>
           <li><span class="check-icon check-icon--pass"><i class="fas fa-check"></i></span> Health check respondendo</li>
         </ul>
       </div>
@@ -678,60 +673,140 @@ document.querySelectorAll('.sidebar__link[data-section]').forEach(link => {
   });
 });
 
-// Pages table
-const pages = [
-  {url:'/',cat:'Institucional',sitemap:true},{url:'/sobre',cat:'Institucional',sitemap:true},
-  {url:'/como-funciona',cat:'Institucional',sitemap:true},{url:'/recursos',cat:'Institucional',sitemap:true},
-  {url:'/faq',cat:'Institucional',sitemap:true},{url:'/integracoes',cat:'Produto',sitemap:true},
-  {url:'/seguranca',cat:'Produto',sitemap:true},{url:'/status',cat:'Produto',sitemap:true},
-  {url:'/politica-de-privacidade',cat:'Legal',sitemap:true},{url:'/termos-de-uso',cat:'Legal',sitemap:true},
-  {url:'/lgpd',cat:'Legal',sitemap:true},{url:'/cookies',cat:'Legal',sitemap:true},
-  {url:'/treinamento',cat:'Legal',sitemap:true},{url:'/changelog',cat:'Roadmap',sitemap:true},
-  {url:'/roadmap',cat:'Roadmap',sitemap:true},{url:'/docs',cat:'Documentação',sitemap:true},
-  {url:'/404',cat:'Utilitária',sitemap:false},{url:'/BEMVINDO',cat:'Utilitária',sitemap:false},
-  {url:'/glossario',cat:'Glossário',sitemap:true},
-  {url:'/glossario/chatbot',cat:'Glossário',sitemap:true},{url:'/glossario/lead',cat:'Glossário',sitemap:true},
-  {url:'/glossario/crm',cat:'Glossário',sitemap:true},{url:'/glossario/ia-conversacional',cat:'Glossário',sitemap:true},
-  {url:'/glossario/api',cat:'Glossário',sitemap:true},{url:'/glossario/webhook',cat:'Glossário',sitemap:true},
-  {url:'/glossario/nlp',cat:'Glossário',sitemap:true},{url:'/glossario/funil-de-vendas',cat:'Glossário',sitemap:true},
-  {url:'/glossario/whatsapp-business-api',cat:'Glossário',sitemap:true},{url:'/glossario/evolution-api',cat:'Glossário',sitemap:true},
-  {url:'/glossario/conversao',cat:'Glossário',sitemap:true},{url:'/glossario/roi',cat:'Glossário',sitemap:true},
-  {url:'/glossario/lead-scoring',cat:'Glossário',sitemap:true},{url:'/glossario/pipeline',cat:'Glossário',sitemap:true},
-  {url:'/glossario/follow-up',cat:'Glossário',sitemap:true},{url:'/glossario/automacao-de-marketing',cat:'Glossário',sitemap:true},
-  {url:'/glossario/onboarding',cat:'Glossário',sitemap:true},
-  {url:'/ferramentas/calculadora-roi',cat:'Ferramenta',sitemap:true},
-  {url:'/blog/',cat:'Blog',sitemap:true},
-  {url:'/blog/como-automatizar-atendimento-whatsapp',cat:'Blog',sitemap:true},
-  {url:'/blog/como-reduzir-abandono-de-leads',cat:'Blog',sitemap:true},
-  {url:'/blog/como-converter-mais-leads-com-chatbot-de-ia',cat:'Blog',sitemap:true},
-  {url:'/blog/chatbot-para-clinicas-e-consultorios',cat:'Blog',sitemap:true},
-  {url:'/blog/melhor-chatbot-para-infoprodutores-no-brasil',cat:'Blog',sitemap:true},
-  {url:'/blog/o-que-e-vendedor-automatico-para-landing-page',cat:'Blog',sitemap:true},
-  {url:'/clinicas',cat:'Landing',sitemap:true},{url:'/imobiliarias',cat:'Landing',sitemap:true},
-  {url:'/ecommerce',cat:'Landing',sitemap:true},{url:'/restaurantes',cat:'Landing',sitemap:true},
-  {url:'/infoprodutores',cat:'Landing',sitemap:true}
-];
-const clusters = ['clinicas','imobiliarias','ecommerce','restaurantes','infoprodutores'];
-const types = ['templates','fluxos','checklists','prompts','exemplos'];
-clusters.forEach(c => types.forEach(t => pages.push({url:`/${t}/${c}`,cat:'Cluster',sitemap:true})));
+// Pages inventory (dinâmico via /api/seo/inventory)
+let inventoryPages = [];
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setChecklistItem(elId, state, text) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const iconClass = state === 'pass' ? 'check-icon--pass' : state === 'fail' ? 'check-icon--fail' : 'check-icon--pending';
+  const iconFa = state === 'pass' ? 'fa-check' : state === 'fail' ? 'fa-times' : 'fa-clock';
+  el.innerHTML = `<span class="check-icon ${iconClass}"><i class="fas ${iconFa}"></i></span> ${text}`;
+}
 
 function renderPages(filter='') {
   const tbody = document.getElementById('pages-tbody');
-  const filtered = filter ? pages.filter(p => p.url.includes(filter) || p.cat.toLowerCase().includes(filter)) : pages;
+  if (!tbody) return;
+  if (!Array.isArray(inventoryPages) || inventoryPages.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Nenhuma página carregada no inventário.</td></tr>';
+    return;
+  }
+  const q = filter.trim().toLowerCase();
+  const filtered = q
+    ? inventoryPages.filter(p => (p.url || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
+    : inventoryPages;
   tbody.innerHTML = filtered.map(p => `
     <tr>
-      <td class="url">${p.url}</td>
-      <td>${p.cat}</td>
-      <td>${p.sitemap ? '<span class="badge badge--live">Sim</span>' : '<span class="badge badge--pending">Não</span>'}</td>
-      <td><span class="badge badge--live">OK</span></td>
+      <td class="url">${escapeHtml(p.url)}</td>
+      <td>${escapeHtml(p.category)}</td>
+      <td>${p.inSitemap ? '<span class="badge badge--live">Sim</span>' : '<span class="badge badge--pending">Não</span>'}</td>
+      <td>${p.growthEligible ? '<span class="badge badge--live">Elegível</span>' : '<span class="badge badge--pending">Excluída</span>'}</td>
     </tr>
   `).join('');
 }
-renderPages();
 
-document.getElementById('page-search').addEventListener('input', e => {
-  renderPages(e.target.value.toLowerCase());
-});
+function renderEcosystemFromInventory(pagesList) {
+  const tbody = document.getElementById('ecosystem-tbody');
+  if (!tbody) return;
+  if (!Array.isArray(pagesList) || pagesList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Inventário indisponível.</td></tr>';
+    return;
+  }
+  const counts = {};
+  pagesList.forEach(p => {
+    const cat = p.category || 'Outros';
+    if (!counts[cat]) counts[cat] = { total: 0, inSitemap: 0 };
+    counts[cat].total++;
+    if (p.inSitemap) counts[cat].inSitemap++;
+  });
+  const rows = Object.entries(counts).sort((a, b) => b[1].total - a[1].total);
+  tbody.innerHTML = rows.map(([cat, c]) => {
+    const pct = c.total > 0 ? Math.round((c.inSitemap / c.total) * 100) : 0;
+    const statusBadge = c.inSitemap === c.total
+      ? '<span class="badge badge--live">Indexável</span>'
+      : `<span class="badge badge--pending">${c.inSitemap}/${c.total} no sitemap</span>`;
+    return `<tr><td>${escapeHtml(cat)}</td><td>${c.total}</td><td>${pct}%</td><td>${statusBadge}</td></tr>`;
+  }).join('');
+}
+
+function applyInventoryData(data) {
+  const pagesEl = document.getElementById('stat-pages');
+  const pagesDetEl = document.getElementById('stat-pages-detail');
+  const growthEl = document.getElementById('stat-growth-pages');
+  const growthDetEl = document.getElementById('stat-growth-detail');
+  const smEl = document.getElementById('stat-sitemap');
+  const smDetEl = document.getElementById('stat-sitemap-detail');
+  const covSm = document.getElementById('cov-sitemap');
+  const covHtml = document.getElementById('cov-html');
+  const covGrowth = document.getElementById('cov-growth');
+  const covExcl = document.getElementById('cov-excluded');
+  const covExclDet = document.getElementById('cov-excluded-detail');
+  const panelTitle = document.getElementById('pages-panel-title');
+
+  if (!data || data.error || !Array.isArray(data.pages)) {
+    inventoryPages = [];
+    if (pagesEl) pagesEl.textContent = '—';
+    if (pagesDetEl) pagesDetEl.textContent = 'Inventário indisponível';
+    if (growthEl) growthEl.textContent = '—';
+    if (growthDetEl) growthDetEl.textContent = 'Inventário indisponível';
+    if (smEl) smEl.textContent = '—';
+    if (smDetEl) smDetEl.textContent = 'Inventário indisponível';
+    if (covSm) covSm.textContent = '—';
+    if (covHtml) covHtml.textContent = '—';
+    if (covGrowth) covGrowth.textContent = '—';
+    if (covExcl) covExcl.textContent = '—';
+    if (covExclDet) covExclDet.textContent = 'Indisponível';
+    if (panelTitle) panelTitle.innerHTML = '<i class="fas fa-file-alt"></i> Inventário indisponível';
+    renderEcosystemFromInventory([]);
+    renderPages('');
+    return;
+  }
+
+  inventoryPages = data.pages;
+  const total = data.totalHtmlFiles;
+  const growth = data.growthAnalyzedPages;
+  const sm = data.sitemapUrls;
+  const exclList = Array.isArray(data.excludedFromSitemap) ? data.excludedFromSitemap : [];
+
+  if (pagesEl) pagesEl.textContent = String(total);
+  if (pagesDetEl) pagesDetEl.textContent = 'Arquivos HTML públicos no disco';
+  if (growthEl) growthEl.textContent = String(growth);
+  if (growthDetEl) growthDetEl.textContent = `${(data.excludedFromGrowth || []).length} excluída(s) da análise Growth`;
+  if (smEl) smEl.textContent = String(sm);
+  if (smDetEl) smDetEl.textContent = `URLs no sitemap (${exclList.length} fora)`;
+
+  if (covSm) covSm.textContent = String(sm);
+  if (covHtml) covHtml.textContent = String(total);
+  if (covGrowth) covGrowth.textContent = String(growth);
+  if (covExcl) covExcl.textContent = String(exclList.length);
+  if (covExclDet) covExclDet.textContent = exclList.length > 0 ? exclList.map(x => x.url).join(', ') : 'Nenhuma';
+  if (panelTitle) panelTitle.innerHTML = `<i class="fas fa-file-alt"></i> ${total} Páginas HTML (${growth} Growth · ${sm} Sitemap)`;
+  setChecklistItem('val-sitemap-item', sm > 0 ? 'pass' : 'fail', `sitemap.xml acessível (${sm} URLs)`);
+
+  renderEcosystemFromInventory(inventoryPages);
+  const searchVal = document.getElementById('page-search') ? document.getElementById('page-search').value : '';
+  renderPages(searchVal);
+}
+
+async function loadInventory() {
+  const data = await seoFetch('/api/seo/inventory');
+  applyInventoryData(data);
+}
+
+const pageSearchEl = document.getElementById('page-search');
+if (pageSearchEl) {
+  pageSearchEl.addEventListener('input', e => {
+    renderPages(e.target.value.toLowerCase());
+  });
+}
 
 // Last update
 document.getElementById('last-update').textContent = 'Atualizado: ' + new Date().toLocaleString('pt-BR');
@@ -747,7 +822,7 @@ function runCommand(cmd) {
 
 const SEO_TIMEOUT = 15000;
 const SEO_RETRIES = 3;
-const SEO_RETRY_DELAY = 1000;
+let SEO_RETRY_DELAY = 1000;
 let currentPeriod = '30d';
 
 // Extrair admin key da URL para autenticação das APIs
@@ -1187,10 +1262,15 @@ document.querySelectorAll('.sidebar__link[data-section]').forEach(link => {
 const STATUS_MAP = {
   ready: { text: 'Conectado', badge: 'live', icon: '✓' },
   connected: { text: 'Conectado', badge: 'live', icon: '✓' },
-  configured: { text: 'Configurado', badge: 'pending', icon: '●' },
+  configured: { text: 'Configurado', badge: 'live', icon: '✓' },
+  missing_key: { text: 'Chave ausente', badge: 'error', icon: '✕' },
+  invalid_key: { text: 'Chave inválida', badge: 'error', icon: '✕' },
+  missing_verification_file: { text: 'Arquivo ausente', badge: 'error', icon: '✕' },
+  invalid_verification_file: { text: 'Arquivo inválido', badge: 'error', icon: '✕' },
   not_configured: { text: 'Não configurado', badge: 'error', icon: '✕' },
   syncing: { text: 'Sincronizando', badge: 'syncing', icon: '↻' },
   error: { text: 'Erro', badge: 'error', icon: '✕' },
+  unavailable: { text: 'Indisponível', badge: 'pending', icon: '⏳' },
   invalid: { text: 'Inválido', badge: 'error', icon: '✕' }
 };
 
@@ -1204,37 +1284,102 @@ function renderStatusBadge(status) {
   return `<span class="badge ${badgeClass}">${s.icon} ${s.text}</span>`;
 }
 
-// SEO Health — verificações reais (sem checks hardcoded)
-async function loadSEOHealth() {
-  const checks = [];
+function evaluateIndexNowHealth(inData) {
+  if (!inData || inData.error || !inData.status || inData.status === 'error') {
+    return {
+      name: 'IndexNow configurado',
+      ok: false,
+      weight: 5,
+      status: 'INDISPONÍVEL',
+      unknown: true,
+      detail: (inData && inData.message) ? inData.message : 'Estado do IndexNow indisponível'
+    };
+  }
+  const inOk = (
+    inData.status === 'configured' &&
+    inData.hasEnvKey === true &&
+    inData.hasVerificationFile === true &&
+    inData.verificationContentMatches === true
+  );
+  return {
+    name: 'IndexNow configurado',
+    ok: inOk,
+    weight: 5,
+    status: inOk ? 'APROVADO' : 'REPROVADO',
+    detail: inData.message || (inOk ? 'Configurado' : 'Não configurado')
+  };
+}
+
+function evaluateInternalLinksCheck(ilData) {
+  if (!ilData || ilData.error || !Array.isArray(ilData.orphanPages)) {
+    const detail = (ilData && ilData.message)
+      ? ilData.message
+      : 'Resposta incompleta ou estrutura inválida de internal-links';
+    return {
+      name: 'Sem páginas órfãs',
+      ok: false,
+      weight: 10,
+      status: 'INDISPONÍVEL',
+      unknown: true,
+      detail
+    };
+  }
+  const orphans = ilData.orphanPages.length;
+  return {
+    name: 'Sem páginas órfãs',
+    ok: orphans === 0,
+    weight: 10,
+    status: orphans === 0 ? 'APROVADO' : `REPROVADO (${orphans})`,
+    detail: orphans === 0 ? '0 páginas órfãs' : `${orphans} página(s) órfã(s)`
+  };
+}
+
+function computeTechnicalHealthScore(checks) {
   let totalWeight = 0;
   let totalScore = 0;
+  (checks || []).forEach(c => {
+    if (!c.unknown) {
+      totalWeight += c.weight;
+      if (c.ok) totalScore += c.weight;
+    }
+  });
+  const pct = totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
+  return { pct, totalScore, totalWeight };
+}
 
-  // ── 1. Google conectado (verificação real via health endpoint) ──
+// Saúde Técnica / Infraestrutura — verificações reais (sem checks hardcoded)
+async function loadSEOHealth() {
+  const checks = [];
+
+  // ── 1, 2 e 3. Google, Bing e IndexNow (fonte real via /api/seo/health) ──
   try {
     const healthData = await seoFetch('/api/seo/health');
-    if (healthData && healthData.google) {
-      const gOk = healthData.google.jwt && healthData.google.token;
-      checks.push({ name: 'Google conectado', ok: gOk, weight: 15, status: gOk ? 'APROVADO' : 'REPROVADO' });
-    } else { checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'REPROVADO' }); }
+    if (!healthData || healthData.error) {
+      const reason = (healthData && healthData.message) ? healthData.message : 'Endpoint /api/seo/health indisponível';
+      checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: reason });
+      checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: reason });
+      checks.push(evaluateIndexNowHealth(null));
+    } else {
+      if (healthData.google) {
+        const gOk = Boolean(healthData.google.jwt && healthData.google.token);
+        checks.push({ name: 'Google conectado', ok: gOk, weight: 15, status: gOk ? 'APROVADO' : 'REPROVADO' });
+      } else {
+        checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
+      }
 
-    // ── 2. Bing conectado ──
-    if (healthData && healthData.bing) {
-      const bOk = healthData.bing.api === true;
-      checks.push({ name: 'Bing conectado', ok: bOk, weight: 10, status: bOk ? 'APROVADO' : 'REPROVADO' });
-    } else { checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'REPROVADO' }); }
-  } catch(e) {
-    checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
-    checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
-  }
+      if (healthData.bing) {
+        const bOk = healthData.bing.api === true;
+        checks.push({ name: 'Bing conectado', ok: bOk, weight: 10, status: bOk ? 'APROVADO' : 'REPROVADO' });
+      } else {
+        checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+      }
 
-  // ── 3. IndexNow (verificar se arquivo de chave existe via fetch) ──
-  try {
-    const inRes = await fetch('/b25ddb77a52aabaf333a814691be727f.txt', { method: 'HEAD' });
-    const inOk = inRes.ok;
-    checks.push({ name: 'IndexNow configurado', ok: inOk, weight: 5, status: inOk ? 'APROVADO' : 'REPROVADO' });
+      checks.push(evaluateIndexNowHealth(healthData.indexnow));
+    }
   } catch(e) {
-    checks.push({ name: 'IndexNow configurado', ok: false, weight: 5, status: 'DESCONHECIDO', unknown: true });
+    checks.push({ name: 'Google conectado', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push({ name: 'Bing conectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    checks.push(evaluateIndexNowHealth({ error: true, message: e.message }));
   }
 
   // ── 4. Sitemap (verificar existência e XML válido) ──
@@ -1245,11 +1390,14 @@ async function loadSEOHealth() {
       const smValid = smText.includes('<urlset') && smText.includes('</urlset>');
       const urlCount = (smText.match(/<loc>/g) || []).length;
       checks.push({ name: `Sitemap válido (${urlCount} URLs)`, ok: smValid, weight: 15, status: smValid ? 'APROVADO' : 'REPROVADO' });
+      setChecklistItem('cov-sitemap-item', smValid ? 'pass' : 'fail', `sitemap.xml ${smValid ? `presente com ${urlCount} URLs` : 'inválido'}`);
     } else {
       checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'REPROVADO' });
+      setChecklistItem('cov-sitemap-item', 'fail', `sitemap.xml HTTP ${smRes.status}`);
     }
   } catch(e) {
-    checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true });
+    checks.push({ name: 'Sitemap válido', ok: false, weight: 15, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    setChecklistItem('cov-sitemap-item', 'pending', 'sitemap.xml indisponível');
   }
 
   // ── 5. Robots.txt (verificar existência e conteúdo) ──
@@ -1259,23 +1407,41 @@ async function loadSEOHealth() {
       const rtText = await rtRes.text();
       const rtValid = rtText.includes('User-agent') && rtText.includes('Sitemap:');
       checks.push({ name: 'Robots.txt válido', ok: rtValid, weight: 10, status: rtValid ? 'APROVADO' : 'REPROVADO' });
+      setChecklistItem('cov-robots-item', rtValid ? 'pass' : 'fail', `robots.txt ${rtValid ? 'presente e válido' : 'inválido'}`);
     } else {
       checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'REPROVADO' });
+      setChecklistItem('cov-robots-item', 'fail', `robots.txt HTTP ${rtRes.status}`);
     }
   } catch(e) {
-    checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
+    checks.push({ name: 'Robots.txt válido', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    setChecklistItem('cov-robots-item', 'pending', 'robots.txt indisponível');
   }
 
   // ── 6. Links quebrados (estado real: sem crawler, marcar como PENDENTE) ──
   checks.push({ name: 'Links quebrados', ok: false, weight: 15, status: 'PENDENTE', unknown: true });
 
-  // ── 7. Páginas órfãs ──
+  // ── 7. Páginas órfãs (nunca assumir 0 em erro/indisponibilidade) ──
+  const linksEl = document.getElementById('stat-links');
+  const linksDetEl = document.getElementById('stat-links-detail');
   try {
     const ilData = await seoFetch('/api/seo/growth/internal-links');
-    const orphans = (ilData && ilData.orphanPages) ? ilData.orphanPages.length : 0;
-    checks.push({ name: 'Sem páginas órfãs', ok: orphans === 0, weight: 10, status: orphans === 0 ? 'APROVADO' : `REPROVADO (${orphans})` });
+    const orphanCheck = evaluateInternalLinksCheck(ilData);
+    checks.push(orphanCheck);
+    if (orphanCheck.unknown) {
+      if (linksEl) linksEl.textContent = '—';
+      if (linksDetEl) linksDetEl.textContent = `Indisponível (${orphanCheck.detail})`;
+      setChecklistItem('cov-orphans-item', 'pending', `Páginas órfãs — indisponível (${escapeHtml(orphanCheck.detail)})`);
+    } else {
+      const totalLinks = (ilData.stats && typeof ilData.stats.totalLinks === 'number') ? ilData.stats.totalLinks : '—';
+      if (linksEl) linksEl.textContent = String(totalLinks);
+      if (linksDetEl) linksDetEl.textContent = orphanCheck.detail;
+      setChecklistItem('cov-orphans-item', orphanCheck.ok ? 'pass' : 'fail', `Páginas órfãs — ${escapeHtml(orphanCheck.detail)}`);
+    }
   } catch(e) {
-    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
+    checks.push({ name: 'Sem páginas órfãs', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true, detail: e.message });
+    if (linksEl) linksEl.textContent = '—';
+    if (linksDetEl) linksDetEl.textContent = 'Indisponível';
+    setChecklistItem('cov-orphans-item', 'pending', 'Páginas órfãs — indisponível');
   }
 
   // ── 8. Schema/Dados estruturados (verificar na homepage) ──
@@ -1286,24 +1452,16 @@ async function loadSEOHealth() {
       const hasSchema = schText.includes('application/ld+json');
       checks.push({ name: 'Schema detectado', ok: hasSchema, weight: 10, status: hasSchema ? 'APROVADO' : 'REPROVADO' });
     } else {
-      checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
+      checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
     }
   } catch(e) {
-    checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'DESCONHECIDO', unknown: true });
+    checks.push({ name: 'Schema detectado', ok: false, weight: 10, status: 'INDISPONÍVEL', unknown: true });
   }
 
   // ── 9. Core Web Vitals (requer PageSpeed Insights — estado real) ──
   checks.push({ name: 'Core Web Vitals', ok: false, weight: 10, status: 'PENDENTE', unknown: true });
 
-  // Calculate score (apenas checks APROVADOS e REPROVADOS contam)
-  checks.forEach(c => {
-    if (!c.unknown) {
-      totalWeight += c.weight;
-      if (c.ok) totalScore += c.weight;
-    }
-  });
-
-  const pct = totalWeight > 0 ? Math.round((totalScore / totalWeight) * 100) : 0;
+  const { pct } = computeTechnicalHealthScore(checks);
 
   // Render score
   const scoreEl = document.getElementById('health-score');
@@ -1321,51 +1479,113 @@ async function loadSEOHealth() {
     checks.forEach(c => {
       const color = c.unknown ? 'var(--muted)' : c.ok ? 'var(--green)' : 'var(--red)';
       const icon = c.unknown ? '⏳' : c.ok ? '✓' : '✕';
-      const statusLabel = c.status ? ` <span style="font-size:.65rem;opacity:.7">(${c.status})</span>` : '';
-      html += `<div style="font-size:.75rem;padding:4px 8px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;gap:6px">
-        <span style="color:${color};font-weight:700;font-size:.8rem">${icon}</span> ${c.name}${statusLabel}
+      const statusLabel = c.status ? ` <span style="font-size:.65rem;opacity:.7">(${escapeHtml(c.status)})</span>` : '';
+      const titleAttr = c.detail ? ` title="${escapeHtml(c.detail)}"` : '';
+      const detailLine = (c.unknown && c.detail) ? `<div style="font-size:.65rem;color:var(--muted);margin-left:auto">${escapeHtml(c.detail)}</div>` : '';
+      html += `<div${titleAttr} style="font-size:.75rem;padding:4px 8px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span style="color:${color};font-weight:700;font-size:.8rem">${icon}</span> ${escapeHtml(c.name)}${statusLabel}${detailLine}
       </div>`;
     });
     checksEl.innerHTML = html;
   }
 }
 
+function applyIndexNowState(inData, apiFailed = false) {
+  const inBadge = document.getElementById('indexnow-sync-badge');
+  const inStatus = document.getElementById('indexnow-sync-status');
+  const intIEl = document.getElementById('int-indexnow-status');
+  const secBadge = document.getElementById('indexnow-section-badge');
+  const secMsg = document.getElementById('indexnow-section-message');
+  const secAlert = document.getElementById('indexnow-section-alert');
+
+  if (apiFailed || !inData || inData.error) {
+    const msg = (inData && inData.message) ? inData.message : 'Falha ao consultar estado real do IndexNow.';
+    if (inBadge) { inBadge.className = 'badge badge--pending'; inBadge.textContent = 'Indisponível'; }
+    if (inStatus) inStatus.textContent = msg;
+    if (intIEl) intIEl.innerHTML = renderStatusBadge('unavailable');
+    if (secBadge) { secBadge.className = 'badge badge--pending'; secBadge.textContent = 'Indisponível'; }
+    if (secMsg) secMsg.textContent = msg;
+    if (secAlert) secAlert.className = 'alert alert--warn';
+    setChecklistItem('in-check-env', 'pending', 'Variável <code>INDEXNOW_KEY</code> no ambiente (indisponível)');
+    setChecklistItem('in-check-format', 'pending', 'Formato válido da chave IndexNow (indisponível)');
+    setChecklistItem('in-check-file', 'pending', 'Arquivo de verificação correspondente em <code>public/</code> (indisponível)');
+    setChecklistItem('in-check-match', 'pending', 'Conteúdo validado conforme protocolo IndexNow (indisponível)');
+    setChecklistItem('cov-indexnow-item', 'pending', `IndexNow — indisponível (${escapeHtml(msg)})`);
+    return;
+  }
+
+  const st = inData.status || 'error';
+  const mapped = mapStatus(st);
+  const badgeClass = mapped.badge === 'syncing' ? 'badge--pending' : 'badge--' + mapped.badge;
+  const msg = inData.message || mapped.text;
+
+  if (inBadge) { inBadge.className = 'badge ' + badgeClass; inBadge.textContent = mapped.text; }
+  if (inStatus) inStatus.textContent = msg;
+  if (intIEl) intIEl.innerHTML = renderStatusBadge(st);
+  if (secBadge) { secBadge.className = 'badge ' + badgeClass; secBadge.textContent = mapped.text; }
+  if (secMsg) secMsg.textContent = msg;
+  if (secAlert) secAlert.className = st === 'configured' ? 'alert alert--info' : 'alert alert--warn';
+
+  setChecklistItem('in-check-env', inData.hasEnvKey ? 'pass' : 'fail',
+    `Variável <code>INDEXNOW_KEY</code> ${inData.hasEnvKey ? 'definida no ambiente' : 'ausente no ambiente'}`);
+  setChecklistItem('in-check-format', !inData.hasEnvKey ? 'pending' : (inData.validKeyFormat ? 'pass' : 'fail'),
+    `Formato da chave IndexNow ${!inData.hasEnvKey ? '(aguardando chave)' : (inData.validKeyFormat ? 'válido' : 'inválido')}`);
+  setChecklistItem('in-check-file', !inData.validKeyFormat ? 'pending' : (inData.hasVerificationFile ? 'pass' : 'fail'),
+    `Arquivo de verificação em <code>public/</code> ${!inData.validKeyFormat ? '(aguardando chave válida)' : (inData.hasVerificationFile ? 'encontrado' : 'ausente')}`);
+  setChecklistItem('in-check-match', !inData.hasVerificationFile ? 'pending' : (inData.verificationContentMatches ? 'pass' : 'fail'),
+    `Conteúdo do arquivo de verificação ${!inData.hasVerificationFile ? '(aguardando arquivo)' : (inData.verificationContentMatches ? 'corresponde à chave configurada' : 'não corresponde à chave configurada')}`);
+  setChecklistItem('cov-indexnow-item', st === 'configured' ? 'pass' : (st === 'error' ? 'pending' : 'fail'),
+    `IndexNow — ${escapeHtml(mapped.text)} (${escapeHtml(msg)})`);
+}
+
 // Integration Status Summary
 async function loadIntegrationSummary() {
   try {
     const data = await seoFetch('/api/seo/status');
-    if (!data) return;
+    const gscBadge = document.getElementById('gsc-sync-badge');
+    const gscStatus = document.getElementById('gsc-sync-status');
+    const bingBadge = document.getElementById('bing-sync-badge');
+    const bingStatus = document.getElementById('bing-sync-status');
+    const intGEl = document.getElementById('int-google-status');
+    const intBEl = document.getElementById('int-bing-status');
+
+    if (!data || data.error) {
+      const errMsg = (data && data.message) ? data.message : 'Falha na consulta';
+      if (gscBadge) { gscBadge.className = 'badge badge--pending'; gscBadge.textContent = 'Indisponível'; }
+      if (gscStatus) gscStatus.textContent = errMsg;
+      if (bingBadge) { bingBadge.className = 'badge badge--pending'; bingBadge.textContent = 'Indisponível'; }
+      if (bingStatus) bingStatus.textContent = errMsg;
+      if (intGEl) intGEl.innerHTML = renderStatusBadge('unavailable');
+      if (intBEl) intBEl.innerHTML = renderStatusBadge('unavailable');
+      setChecklistItem('cov-google-item', 'pending', `Google Search Console — indisponível (${escapeHtml(errMsg)})`);
+      setChecklistItem('cov-bing-item', 'pending', `Bing Webmaster Tools — indisponível (${escapeHtml(errMsg)})`);
+      applyIndexNowState(data, true);
+      return;
+    }
 
     // Google
     const gStatus = data.google ? data.google.status : 'not_configured';
     const gMap = mapStatus(gStatus);
-    const gscBadge = document.getElementById('gsc-sync-badge');
-    const gscStatus = document.getElementById('gsc-sync-status');
     if (gscBadge) { gscBadge.className = 'badge badge--' + gMap.badge; gscBadge.textContent = gMap.text; }
-    if (gscStatus) gscStatus.textContent = gStatus === 'ready' ? 'Última sinc.: ' + new Date().toLocaleString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : 'Nunca sincronizado';
+    if (gscStatus) gscStatus.textContent = gStatus === 'ready' ? 'Última sinc.: ' + new Date().toLocaleString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : (data.google?.message || 'Não configurado');
+    setChecklistItem('cov-google-item', gStatus === 'ready' ? 'pass' : 'fail', `Google Search Console — ${escapeHtml(gMap.text)}`);
 
     // Bing
     const bStatus = data.bing ? data.bing.status : 'not_configured';
     const bMap = mapStatus(bStatus);
-    const bingBadge = document.getElementById('bing-sync-badge');
-    const bingStatus = document.getElementById('bing-sync-status');
     if (bingBadge) { bingBadge.className = 'badge badge--' + bMap.badge; bingBadge.textContent = bMap.text; }
-    if (bingStatus) bingStatus.textContent = bStatus === 'ready' ? 'Última sinc.: ' + new Date().toLocaleString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : 'Nunca sincronizado';
-
-    // IndexNow
-    const inBadge = document.getElementById('indexnow-sync-badge');
-    const inStatus = document.getElementById('indexnow-sync-status');
-    if (inBadge) { inBadge.className = 'badge badge--live'; inBadge.textContent = 'Ativo'; }
-    if (inStatus) inStatus.textContent = '79 URLs no sitemap';
+    if (bingStatus) bingStatus.textContent = bStatus === 'ready' ? 'Última sinc.: ' + new Date().toLocaleString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : (data.bing?.message || 'Não configurado');
+    setChecklistItem('cov-bing-item', bStatus === 'ready' ? 'pass' : 'fail', `Bing Webmaster Tools — ${escapeHtml(bMap.text)}`);
 
     // Integration cards status
-    const intGEl = document.getElementById('int-google-status');
-    const intBEl = document.getElementById('int-bing-status');
-    const intIEl = document.getElementById('int-indexnow-status');
     if (intGEl) intGEl.innerHTML = renderStatusBadge(gStatus);
     if (intBEl) intBEl.innerHTML = renderStatusBadge(bStatus);
-    if (intIEl) intIEl.innerHTML = renderStatusBadge('connected');
-  } catch(e) { /* silent */ }
+
+    // IndexNow (mesma fonte /api/seo/status usada em todo o painel)
+    applyIndexNowState(data.indexnow, !data.indexnow);
+  } catch(e) {
+    applyIndexNowState({ error: true, message: e.message }, true);
+  }
 }
 
 function loadIntegrationStatus() {
@@ -1379,12 +1599,22 @@ async function testConnection(provider) {
 
   try {
     const data = await seoFetch('/api/seo/status');
-    const st = data && data[provider] ? data[provider].status : 'not_configured';
+    if (!data || data.error || !data[provider]) {
+      const msg = (data && data.message) ? data.message : 'Endpoint de status indisponível';
+      if (statusEl) statusEl.innerHTML = renderStatusBadge('unavailable');
+      if (provider === 'indexnow') applyIndexNowState({ error: true, message: msg }, true);
+      alert(`${provider.toUpperCase()}: Indisponível\n\n${msg}`);
+      return;
+    }
+    const provData = data[provider];
+    const st = provData.status || 'not_configured';
     if (statusEl) statusEl.innerHTML = renderStatusBadge(st);
-    const msg = data && data[provider] ? data[provider].message : 'Não disponível';
+    if (provider === 'indexnow') applyIndexNowState(provData, false);
+    const msg = provData.message || 'Não disponível';
     alert(`${provider.toUpperCase()}: ${mapStatus(st).text}\n\n${msg}`);
   } catch(e) {
-    if (statusEl) statusEl.innerHTML = renderStatusBadge('error');
+    if (statusEl) statusEl.innerHTML = renderStatusBadge('unavailable');
+    if (provider === 'indexnow') applyIndexNowState({ error: true, message: e.message }, true);
     alert(`Erro ao testar ${provider}: ${e.message}`);
   }
 }
@@ -1422,6 +1652,14 @@ async function runDiagnostico() {
     const bStatus = status && status.bing ? status.bing.status : 'not_configured';
     checks.push({ name: 'API Bing', status: bStatus === 'ready' ? 'ok' : 'warn', detail: status && status.bing ? status.bing.message : 'Não disponível' });
 
+    const inStatusObj = (status && status.indexnow) || (health && health.indexnow);
+    const inOkDiag = Boolean(inStatusObj && inStatusObj.status === 'configured');
+    checks.push({
+      name: 'IndexNow',
+      status: !inStatusObj ? 'warn' : (inOkDiag ? 'ok' : 'fail'),
+      detail: inStatusObj ? inStatusObj.message : 'Estado indisponível'
+    });
+
     // Cache
     const cacheStats = health && health.cache;
     checks.push({ name: 'Cache', status: 'ok', detail: cacheStats ? `${cacheStats.entries || 0} entradas, ${cacheStats.valid || 0} válidas` : 'Ativo' });
@@ -1448,6 +1686,7 @@ async function runDiagnostico() {
 }
 
 // Auto-load on page open
+loadInventory();
 loadSEOHealth();
 loadIntegrationSummary();
 </script>
